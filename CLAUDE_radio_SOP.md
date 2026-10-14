@@ -55,11 +55,23 @@ proposal data, not a live query.
 - **Frequency coverage:** 1.52–250 GHz (L band through ALMA mm-wave). VLA rows span
   the classic bands (S/C/X/Ku/K/Ka, ~1.5–33 GHz); ALMA rows are ~92–250 GHz.
 - **Data sources by epoch** (per `sed_epoch_grid.ipynb`'s `SOURCE_LABEL` mapping):
-  ALMA points are from Maeda et al. 2023a,b; early/mid VLA points (through ~200 days)
-  are archival/literature; the **five late-time epochs (~1300, 1700, 2100, 2500, 2650
+  ALMA points are from Maeda et al. 2023a,b. Per the user (2026-10-06), the
+  "Poonam early ALMA" block in `SN2018ivc-data-readin.ipynb` (56, 305.2, 355, 1000.9,
+  1031.9 d) and the VLA points at 263.5 d (24-41 GHz) and 789/795.9 d (6/10 GHz) are all
+  from **Maeda et al. 2023b**. The 1217 d VLA points are Mutie et al. 2022 (ATel 15521).
+  The **five late-time epochs (~1300, 1700, 2100, 2500, 2650
   days) are this project's own VLA monitoring campaign** (proposal 19A-219 era, W.
   Cotton) and get special marker treatment (see plotting conventions below) and are
   the epochs with actual SED model fits (see below).
+
+### Shareable copy: `data/SN2018ivc_radio_withheader.csv` (2026-10-06)
+
+A one-off copy of the primary CSV made for sending to an outside collaborator (the
+redback-csm developer). Same 63 rows, sorted by phase then frequency, with errors rounded
+to 3 significant figures. It adds a `#` comment header (units, explosion epoch
+MJD 58445.0, error convention, and a note that this work's late VLA epochs are
+unpublished) and a `source` column. It is not regenerated automatically: rebuild it if
+`radio_18ivc_data.csv` changes.
 
 ### Comparison sample: `data/SN*_radio_data.csv`
 
@@ -431,6 +443,491 @@ a trustworthy free-fit alternative.** Implementation:
 
 Updated shallowing sequence shown in the figure: α = 1.12 → 1.12 → 0.57 → 0.55
 (1700 → 2100 → 2500 → 2650 days).
+
+## `radio_sed_jwst_extrapolation.ipynb` — 2650-day SED extrapolated to NIRSpec/MIRI (2026-09-18)
+
+`figure_notebooks/radio_sed_jwst_extrapolation.ipynb` -> `figures/radio_sed_jwst_extrapolation.png/.pdf`.
+Extrapolates the free-*p* single-component 2650-day SSA fit (F_p=16.0 mJy,
+ν_p=2.18 GHz, p=2.10, α=0.55±0.06; the same fit as `sed_spectral_shallowing.ipynb`) to
+NIRSpec (0.6–5.3 µm) and MIRI MRS (4.9–27.9 µm) frequencies, shaded and labeled on the
+plot, with a wavelength axis on top and a 68% band from 20,000 draws of the fit's
+covariance (`curve_fit`, refit in the notebook and checked against
+`best_fit_params_2650.0_days_freep.csv`). Predictions at band edges/centers:
+`model_params/jwst_extrapolation_2650.0_days_freep.csv`.
+
+- Predicted flux densities are ~28 µJy (0.6 µm) to ~230 µJy (27.9 µm), with 68% fit
+  uncertainties of roughly −45%/+70% (the slope error is amplified over ~4.5 decades).
+- The fixed-*p*=1.8 (α=0.4) fit extrapolates ~3–4x higher (e.g. 319 vs. 90 µJy at
+  5 µm), so the extrapolation depends strongly on which 2650-day fit is used.
+- `functions.F_SSA_Nayana` underflows to exactly 0 above ~3×10⁵ GHz (`1 - exp(-x)`
+  with x < 1e-16); the notebook uses a `-expm1` version. `functions.py` is unchanged.
+- Assumes an unbroken power law (no cooling break, no dust/host contribution).
+- **JWST point overlaid 2026-09-21:** NIRCam F187N, 50 µJy at ~2000 days (user-supplied,
+  no uncertainty given; pivot 1.874 µm, drawn as a diamond in the 2100-day epoch's
+  viridis color). The free-*p* extrapolation predicts 52 µJy there (68%: 29–94 µJy),
+  measured/predicted = 0.96; the fixed-*p* (α=0.4) fit predicts 216 µJy, ~4× too high.
+  The rest of the ~2000-day NIRCam+MIRI photometry is not in the repo, so the full
+  comparison is not done. Epoch mismatch to account for: 2650-day SED vs. ~2000-day
+  JWST data.
+
+## `radio_lc_IIL_comparison_Cband.ipynb` — SN 2018ivc vs. SNe II-L (2026-09-22)
+
+`figure_notebooks/radio_lc_IIL_comparison_Cband.ipynb` ->
+`figures/radio_lc_IIL_comparison_Cband.png/.pdf` ($L_\nu$) and `_nuLnu.png/.pdf`
+($\nu L_\nu$). Compares SN 2018ivc to three SNe II-L (PTF11iqb, an intermediate
+SN IIn/II-L per Kilpatrick et al. 2026; SN 1979C; SN 1980K) at C-band
+(4.86–6.2 GHz, matching Kilpatrick et al. 2026's own Figure 2 band and the band
+with the best simultaneous coverage across all four objects). Upper limits
+excluded (crowded the plot); x-axis restricted to phase > 500 days. Colors
+deliberately avoid every tab10 index used by the SN IIb comparison figures
+(`radio_lc_IIb_comparison_{Sband,Xband}.ipynb`) to prevent cross-figure color
+confusion, even though the samples don't overlap.
+
+**New `sn_reference_crosswalk.xlsx` rows** (2026-09-22): SN 1986J, PTF11iqb,
+SN 1980K, SN 1979C — see each row's Notes column for full sourcing; summarized
+below for the two with multi-paper radio-data merges.
+
+**`data/PTF11iqb_radio_data.csv`** (11 rows): Kilpatrick et al. 2026, ApJ, 1008,
+25 (arXiv:2605.16546), Table A.1 — 7 VLA C/X-band detections + 4 VLASS 2.988 GHz
+upper limits (flagged via an `upper_limit` column, same convention used for
+`SN1986J_radio_data.csv`). Phase is days since discovery (2011 Jul 24) — no
+explosion date is given in the source paper, so PTF11iqb's phase axis is not on
+the same footing as the other three objects. Host NGC 151 (per user; not stated
+in the paper). Distance 50 Mpc, EDD (Tully et al. 2009), per that paper's Table 1.
+
+**`data/SN1979C_radio_data.csv`** (152 rows) and **`data/SN1980K_radio_data.csv`**
+(128 rows) — each merged from **three literature sources**, via
+`data/compile_SN1979C_radio_data.py` / `compile_SN1980K_radio_data.py`:
+
+- SN 1979C: (a) 15 rows from user-supplied `data/Type_IIbSupernovae.numbers`
+  (2001–2020, done 2026-09-18); (b) 102 rows from Weiler, Sramek, Panagia, van der
+  Hulst & Salvati 1986, ApJ, 301, 790 ("Radio Supernovae"), Table 4 (1979–1984);
+  (c) 35 rows from Montes, Weiler, Van Dyk, Panagia, Lacey, Sramek & Park 1999
+  (arXiv:astro-ph/9911399), Table 2 (1991–1998). No overlap between the three.
+  Explosion date 1979 Apr 4, agreed by (b) and (c) and consistent with (a)'s
+  implied date. Distance 16.1±1.3 Mpc, Ferrarese et al. 1996 (Cepheid, M100/
+  NGC 4321), as adopted (not derived) in Marcaide et al. 2009, A&A, 505, 927 —
+  confirmed by reading that paper directly ("M 100, at a distance of
+  16.1±1.3 Mpc (Ferrarese et al. 1996)"), matching the ~17.1 Mpc implied by (a)'s
+  own unsourced luminosity column.
+- SN 1980K: (a) 19 rows from Montes et al. 1998, ApJ, 506, 874
+  (arXiv:astro-ph/9802296), Table 2 (done 2026-09-21) — **revises/reinterprets 12
+  specific (date, band) values** originally published in (b)/(c) (8 reinterpreted
+  from <3σ detections to 3σ upper limits, 4 remeasured), the rest of (a) being 7
+  new 1994–1996 points; (b) 81 rows from Weiler et al. 1986, Table 5 (1980–1984);
+  (c) 28 rows from Weiler, Van Dyk, Panagia & Sramek 1992, ApJ, 398, 248 ("Full
+  Evolution of the 6 and 20 Centimeter Radio Emission from SN 1980K"), Table 3
+  (1984–1990). Supersession is per (date, band), not per date — several dates
+  have both a 20 cm and 6 cm value where only one band was revised; the other is
+  kept from (b)/(c) unrevised. Distance 7 Mpc, Zsiros et al. 2024, MNRAS, 529, 155
+  (arXiv:2310.03448, "Serendipitous detection of the dusty Type IIL SN 1980K with
+  JWST/MIRI", "D~7 Mpc" for NGC 6946) — none of the three radio-data papers gives
+  a distance.
+
+**Transcription method for (b)/(c) in both cases:** the source PDFs are old
+scans with no usable OCR text layer for the data tables (confirmed — `pdftotext`
+returns garbage for these specific pages even though running prose elsewhere in
+the same PDFs has a real text layer). Tables were rendered at 300 dpi
+(`pdftoppm`), read directly from the page image, and cross-checked against
+zoomed crops of every row before transcribing into the compile scripts — same
+method used earlier for `SN1986J_radio_data.csv` (Weiler et al. 1990). Both
+compile scripts use the exact wavelength→frequency conversion (c/λ) for the
+"20/6/2 cm"-labeled columns (1.499/4.996/14.990 GHz) rather than a rounded
+literature convention, since neither 1986-vintage paper gives a per-row
+frequency — this matches the Weiler-series papers' own "6 cm ≡ 5 GHz" model
+normalization. Both scripts are idempotent (pre-existing rows are hardcoded in
+the script, not read back from the CSV they write), so rerunning either
+reproduces the same file rather than duplicating rows.
+
+**Effect on the figure:** before this merge, SN 1979C and SN 1980K contributed
+only 4 and 3 in-band points respectively, all from late-time-only literature
+compilations, with SN 1979C contributing nothing before ~9500 days — no overlap
+at all with SN 2018ivc/PTF11iqb's 500–2700 day cluster. After the merge, C-band
+in-band coverage is 69 points for SN 1979C (23–15202 days) and 69 for SN 1980K
+(31–5855 days, 8 flagged as upper limits), densely spanning the same 500–3000
+day window as SN 2018ivc/PTF11iqb — a substantially more informative comparison.
+
+**Not done:** SN 1979C has a ~1985–1991 gap (would need Weiler et al. 1991, not
+in hand) and a smaller ~1991–2001 gap before the late-time literature points
+begin. SN 1988Z was set aside by the user (looks like a Type IIP/IIn, not II-L).
+SNe 2000dc, 2001do, 2009hd, 2009kr, 2010jp (from Kilpatrick et al. 2026's IIL
+sample) were non-detections in that paper and are not included, per user
+decision — mentioned as non-detections in the paper's own text instead.
+
+## Status review: multi-component single-epoch SSA fits, 1300-2650 d (2026-10-05)
+
+Snapshot before finalizing the analytical SED modeling. All five
+`sed_fit_commands.txt` fits were re-run from a scratch script calling
+`functions.{one,two,three}_comp_ls_fit` directly (not `chi2_comp.py`, so
+`model_params/` was not touched); every saved `model_params/best_fit_params_*.csv`
+reproduces exactly. Model: sum of 1-3 `F_SSA_Nayana` components; selection =
+reduced χ² closest to 1.
+
+### Current fits (fixed *p*, as saved by `chi2_comp.py`)
+
+| Epoch file | Window (d) | N | Data phases (d) | χ²_r 1/2/3-comp | Selected | Components (F_p mJy, ν_p GHz) | p (fixed) |
+|---|---|---|---|---|---|---|---|
+| 1300 | 1200-1400 | 9 | 1217-1369 | 4.39 / **2.25** / 3.74 | 2 | (8.14, 6.35), (2.21, 16.59) | 3.24 |
+| 1700 | 1600-1800 | 7 | 1688-1758 | 6.24 / **0.94** / 0.54 | 2 | (7.62, 3.91), (2.41, 16.51) | 3.24 |
+| 2100 | 2000-2200 | 8 | 2094-2162 | 7.92 / **1.26** / 2.54 | 2 | (11.35, 4.25), (5.51, 21.08) | 3.24 |
+| 2500 | 2400-2600 | 9 | 2471-2561 | **0.99** / 1.39 / 4.12 | 1 | (14.02, 2.25) | 1.8 |
+| 2650 | 2600-2700 | 8 | 2659-2668 | **1.14** / 1.71 / 9.99 | 1 | (12.84, 1.86) | 1.8 |
+
+Free-*p* single-component fits also exist for 2500/2650 d
+(`best_fit_params_{2500,2650}.0_days_freep.csv`: p=2.15, 2.10; α=0.57, 0.55),
+used in `sed_spectral_shallowing.ipynb` and `radio_sed_jwst_extrapolation.ipynb`.
+Free *p* has not been tried at 1300/1700 d; at 2100 d it is unconstrained (see
+the free-*p* section above).
+
+### Issues to resolve before these are paper-final
+
+1. **Model selection.** "χ²_r closest to 1" has no penalty for extra
+   parameters and doesn't account for small dof (2-6 here). Examples: 1300 d's
+   selected fit has χ²_r=2.25 (nothing fits well); 1700 d's 3-comp
+   (χ²_r=0.54) has its third component pinned at the ν_p=40 GHz bound. Replace
+   with an F-test / AIC / BIC, and report χ² and dof for every model.
+2. **Fixed *p* chosen by hand, and it changes between epochs.** p=3.24
+   (α=1.12) for 1300-2100 d and p=1.8 (α=0.4) for 2500/2650 d. p<2 is
+   physically unusual (the electron energy integral diverges), and free fits
+   prefer p≈2.1 at 2500/2650 d. The p step between 2100 and 2500 d is
+   partly an input, not a result.
+3. **No parameter uncertainties saved.** `curve_fit` covariance is discarded
+   by `chi2_comp.py`; `model_params/` has point values only (the JWST
+   extrapolation notebook is the one place a covariance was propagated).
+4. **Bounds depend on the order the epochs were fit.** Each component's ν_p upper bound is
+   the previous epoch's ν_p (`--nu*last`, "peak never moves up"), passed by
+   hand. Component identity across epochs is not tracked consistently
+   (labels "Component 1/2" at 1300/1700 d vs. "Component 2/3" from 2100 d),
+   and the 2650-d command's `--nu1last 3.46 --nu2last 11.49` come from an
+   older 2-component 2500-d fit that is no longer the saved one.
+5. **`mass_loss_rates.csv` is out of date.** Its 2500/2650-d rows use 2-comp
+   p=3.24 fits (ν_p = 3.46/11.49 and 2.36/10.60 GHz) that match no current
+   `model_params/` file. It also converts SSA ν_p into a free-free τ(5 GHz)
+   via Weiler et al. 1986 eq. 16, which mixes SSA and FFA interpretations
+   (the earlier note in this file calls these "FFA-turnover components", but
+   every fitted component is SSA).
+6. **ν_p and F_p are not the SED peak.** In `F_SSA_Nayana`, ν_p is where
+   τ=1. The true peak is at 1.10ν_p, 1.02F_p (p=3.24); 1.37ν_p, 1.11F_p
+   (p=2.1); 1.53ν_p, 1.16F_p (p=1.8). Matters for R/B/Ṁ derived from
+   peak values (`rvb_calc.py`, `B_peak_SSA`/`R_peak_SSA`).
+7. **Data entering the windows** (no frequency or telescope filter: `xmin`/
+   `xmax` in the fit helpers are plot limits only):
+   - 1300 d includes ALMA 100 and 250 GHz (1364 d) and two rows labelled
+     `ALMA` at 6.3/6.5 GHz (1217 d, ~100 d before the rest). ALMA cannot
+     observe at 6 GHz, so the telescope label (and possibly provenance) of
+     those two rows needs checking.
+   - (Fixed 2026-10-05: the two 1217-d rows are VLA, Mutie et al. 2022; 2529 → 2549 d.
+     See "Data fixes" below.)
+   - Windows span 70-150 d and merge separate sessions with repeated bands
+     (1700 d: 6 GHz twice; 2100 d: 6 and 10 GHz twice; 2500 d: two VLA
+     sessions plus VLASS at 2561 d). The SED is changing on that timescale
+     (e.g. 3 GHz 16.2→17.8 mJy, 2471→2529 d).
+   - The "2529 d" S/C/X session is 2025-11-15 = **2549 d** per the X-band FITS
+     DATE-OBS (user: trust the header, 2026-10-02). `radio_18ivc_data.csv` not
+     yet corrected; does not change which window the points fall in.
+8. **`sed_fit_commands.txt` not runnable as written** for 1300/1700/2100 d
+   (bare `--fix_p`; see the Investigation section above).
+
+## Data fixes to `radio_18ivc_data.csv` (2026-10-05)
+
+Both made in `SN2018ivc-data-readin.ipynb` (cell 1), with the CSV regenerated from
+its cells 1-3 and copied to `data/`. Before editing, confirmed the notebook still
+reproduces the old CSV byte-for-byte; afterwards the diff was exactly these 5 rows.
+Note `data/` is gitignored: the CSV is not version-controlled, the notebook is.
+
+- **1217 d, 6.5/6.3 GHz rows relabelled `ALMA` → `VLA`.** They are serendipitous
+  VLA detections from Mutie, Williams, Beswick & Baki 2022, ATel 15521 (user,
+  2026-10-05). Kept in the ALMA array block (row order unchanged), with a per-element
+  telescope label and a comment. Side effect: as VLA rows they now get the 10%
+  systematic in quadrature (cell 3), so errors 0.9 → 1.28 and 1.3 → 1.56 mJy.
+- **2529 d → 2549 d** for the S/C/X session (2025-11-15 per the X-band FITS
+  DATE-OBS; user: trust the header). VLASS row (2561 d) unchanged.
+
+Figures built from the CSV (light curves, `sed_epoch_grid`, band comparisons,
+`sed_spectral_shallowing`) have not been regenerated since these fixes.
+
+## Epoch grouping analysis (2026-10-05)
+
+Question: how to group sessions into SED epochs without merging points across
+real evolution. Compared every same-band repeat (after the 2549-d fix), using
+the CSV errors (stat + 10% systematic). Effective local power-law index
+β = d ln F / d ln t.
+
+- **Repeats inside the current windows all agree within 1σ:** 6 GHz 1720 vs 1738 d
+  (−0.7σ); 6 and 10 GHz 2094 vs 2154 d (+0.5σ, +0.6σ); 3/6/10 GHz 2471-2476 vs
+  2549 d (+0.6σ, +0.3σ, −0.1σ). Changes are 2-11% over 60-80 d.
+- **The real evolution is between windows:** 1700 → 2150 d (K +139%, Ku +79%),
+  and the low-frequency rebrightening 2155 → 2471 d (S +160%, X +75%; β up to 4-7).
+- **VLASS 2561 d** is 24% (−1.6σ) below the VLA 3 GHz flux 12 d earlier.
+- **Mutie 1217 d** (6.3/6.5 GHz, 8.7-9.1 mJy) is 96-150 d before the rest of the
+  1300-d window and higher than the 1313-d 4.92 GHz point (6.1 mJy, −1.7σ); part
+  of that may be spectral shape (optically thick side), not time.
+
+Proposed criterion: include a session in an epoch only if
+|β| Δt/t ≲ 0.05 (expected evolution less than about half the typical 10% error),
+with β from the bracketing sessions. Proposed epochs (not yet adopted):
+
+| Epoch | Sessions | Bands (GHz) | Change vs. current |
+|---|---|---|---|
+| ~1365 d | 1313 + 1363-1369 VLA; ALMA 1364 | 4.92, 10, 15.1, 22, 33 (+100, 250) | drop Mutie 1217 d from the fit |
+| ~1715 d | 1688-1758 | 3, 6 (×2), 10, 15.1, 22, 33 | none |
+| ~2156 d | 2154-2162 | 3, 4.92, 6, 10, 15.1, 22 | drop 2094 d (6, 10 GHz repeats) |
+| ~2474 d | 2471-2480 | 3, 6, 10, 15.1, 22 | split from 2549 d |
+| ~2549 d | 2549 | 3, 6, 10 | new, 3 points only |
+| ~2664 d | 2659-2668 | 1.52-24 (8 pts) | none |
+
+VLASS excluded from SED fits.
+
+**Decisions (user, 2026-10-05):**
+- **Adopt the six epochs above** for the SED fits.
+- **The |β|Δt/t ≲ 0.05 grouping rule is standing policy:** apply it to any new
+  data when assigning sessions to SED epochs.
+- **2549 d is fit jointly with 2474 d** (not on its own).
+- **Mutie et al. 2022 (1217 d) points: excluded from SED fitting, kept for
+  light-curve fitting.** They stay in the CSV; filter them out in the SED code.
+- **ALMA 100/250 GHz at 1365 d: let the model-selection test decide** whether
+  they need their own component, rather than dropping them by hand.
+- Component-count selection to be replaced (F-test suggested by user; method under
+  discussion, see below).
+
+## Final single-epoch SED fits: `sed_fits_final.ipynb` (2026-10-05)
+
+`figure_notebooks/sed_fits_final.ipynb` → `figures/sed_fits_final.png/.pdf`,
+`model_params/sed_final_{1365,1715,2156,2474+2549,2664}_days.csv`,
+`model_params/sed_final_model_grid.csv` (every n/kernel combination: χ², dof, AICc,
+BIC, best-fit p/F/ν), `model_params/sed_final_bootstrap_tests.csv`. Supersedes
+`chi2_comp.py` + `best_fit_params_*` for the paper (those files are kept, untouched).
+Full run ≈ 6 min (joblib, 8 cores).
+
+**Method (user decisions 2026-10-05):** epochs per the grouping section above; Mutie
+1217 d and VLASS excluded; ALMA 100/250 GHz kept at 1365 d. One *p* per epoch shared by
+all components (free, [1.5, 5]). Each component SSA (Nayana form) or FFA (external
+screen, τ = (ν/ν_ff)^−2.1, same *p*); all ordered kernel combinations fit. Components
+ordered in ν within an epoch; no previous-epoch bound. 2474+2549 joint: per-component
+F, ν at 2474 d with shared F ∝ t^a, ν ∝ t^b, b ≤ 0. 40-start least squares. Component
+count by parametric-bootstrap LRT (Protassov et al. 2002), 2000 sims, minimizing over
+kernel combinations in data and sims; add only if p_boot < 0.0027; candidates need
+dof ≥ 1. FFA adopted only if Δχ² ≥ 4 over all-SSA (never happened). 1σ errors from
+the Jacobian (log parameters).
+
+**Results:**
+
+| Epoch | N | Model | p | F_p (mJy) | ν_p (GHz) | χ²/dof | p_boot (1→2) |
+|---|---|---|---|---|---|---|---|
+| 1365 | 7 | SSA+SSA | 3.87 ± 0.22 | 7.5, 4.7 | 6.34, 20.4 | 0.42/2 | 0.0020 |
+| 1715 | 7 | SSA | 2.07 ± 0.18 | 6.54 | 3.40 | 1.04/4 | 0.97 |
+| 2156 | 6 | SSA | 1.77 ± 0.26 | 9.4 | 3.63 | 9.76/3 | 0.0065 |
+| 2474+2549 | 8 | SSA (joint) | 2.09 ± 0.22 | 15.5 | 2.82 | 1.13/3 | 0.83 |
+| 2664 | 8 | SSA | 2.10 ± 0.13 | 16.0 | 2.18 | 1.28/5 | 0.86 |
+
+- **1715 d needs only one component** once *p* is free; the old 16.5 GHz component came
+  from fixing p = 3.24.
+- **1365 d:** the ALMA points are explained by the steep (p ≈ 3.9) optically thin tail
+  of a second SSA component at 20 GHz. FFA kernels fit no better (FS χ² 0.48 vs SS
+  0.42). A 3rd component can't be tested (dof 0).
+- **2156 d is borderline:** 2nd component at 2.7σ (ΔBIC = 6.1; 1-comp fit p(χ²) = 0.02).
+  **Decision (user): keep 1 component under the 3σ rule**, footnote the SSA+SSA
+  alternative (p = 4.63, near the bound; ν = 4.88, 19.2 GHz; χ² 0.07/1).
+- **Joint 2474+2549:** a = 2.3 ± 3.1, b = −1.7 ± 6.4: evolution unconstrained over 75 d.
+- **Cross-epoch check** (allowing 1σ): every turnover continues from an earlier, higher
+  one; 2156 d's 3.63 GHz is 0.3σ above 1715 d's 3.40 GHz (consistent). The 1365-d
+  20 GHz component is not seen afterwards.
+- `mass_loss_rates.csv` and `sed_spectral_shallowing.ipynb` still use the old fits.
+
+### Free vs. fixed *p* comparison and restructure (2026-10-05/06)
+
+User (2026-10-05) questioned free *p* ("not enough data to allow p to be free") and asked
+to save the free-*p* results and redo with fixed *p*, then compare before choosing. Chose
+"run several": variants `freep`, `p2.5`, `p3.0`, `p3.5` (fixed for every epoch) and
+`pglobal` (one fitted *p* for all epochs: counts from `p3.0` → *p* minimizing total χ²
+over epochs on a 1.6-4.8 grid → bootstrap at that *p* → repeat until counts are stable;
+1σ from Δχ²_total = 1). Fixed-*p* errors are conditional on that *p*.
+
+- **Restructured** after a single-notebook run of all variants hit the 2 h background
+  limit and saved nothing (bootstrap workers defined in the notebook had to receive
+  the full fit dictionaries for every simulation). Now: `sed_fit_core.py` (all
+  model/fit/bootstrap code, workers receive only arrays), `run_sed_fits.py <variant>`
+  (one variant per call, from the repo root; `p3.0` before `pglobal`; one background
+  job per variant, since a fixed-*p* 2→3 test took ~34 min with 6 starts per simulated fit,
+  now 3), outputs
+  `model_params/sed_final_<variant>_*.csv` + `sed_final_<variant>.pkl`.
+  `figure_notebooks/sed_fits_final.ipynb` now only loads the pickles: bootstrap
+  tables, global-*p* profile, variant comparison (`sed_final_variant_comparison.csv`),
+  2156-d kernel table, cross-epoch check, one figure per variant
+  (`figures/sed_fits_final_<variant>.png/.pdf`). Runtime ≈ 200 s per 2000-sim test.
+- The pre-restructure free-*p* outputs (`sed_final_<epoch>_days.csv`, no variant tag,
+  and `figures/sed_fits_final.png`) are superseded by the `freep` files; the paper
+  table notebook still reads the untagged names until a variant is chosen.
+- Early signal (30-sim test run): with *p* fixed at 2.5-3.5, single components fit
+  most epochs poorly (χ² ≈ 14-76), so fixed-*p* variants should select more components;
+  FFA kernels also gain Δχ² > 4 over SSA at several epochs when *p* is fixed.
+
+### Free vs. fixed *p*: results (2026-10-06)
+
+All variants run on the CSV with ALMA calibration terms. Selected component counts
+(1365/1715/2156/2474+2549/2664) and totals over the five epochs (N = 36; k = free
+parameters, a fitted global *p* counts as 1; χ² from the adopted kernels, i.e. SSA
+unless FFA wins by Δχ² ≥ 4):
+
+| Variant | Counts | χ²_tot | k | ΔAIC | ΔBIC |
+|---|---|---|---|---|---|
+| freep | 2/1/1/1/1 | 13.6 | 19 | 0 | 0 |
+| p2.5 | 1/1/2/1/1 | 72.2 | 14 | 48.6 | 40.7 |
+| p3.0 | 1/2/2/1/2 | 37.7 | 18 | 22.0 | 20.5 |
+| p3.5 | 2/2/2/2/2 | 15.7 | 22 | 8.1 | 12.9 |
+| pglobal_from_p3.0 (p = 3.09 ± 0.11) | 1/2/2/1/2 | 39.0 | 19 | 25.4 | 25.4 |
+| pglobal_from_p3.5 (p = 3.70 ± 0.20) | 2/2/2/2/2 | 16.0 | 23 | 10.4 | 16.8 |
+
+- **Global-*p* iteration has more than one fixed point.** Started from p3.0's counts it
+  converged at p = 3.09 (1365 d and 2474+2549 d poorly fit, χ² 19.6/5 and 12.3/4);
+  started from p3.5's counts it converged at p = 3.70 with every epoch well fit and every
+  1→2 test at the p_boot floor (0.0005). Profile totals: 33.1 vs 8.5 (min over kernels).
+  Use `pglobal_from_p3.5` as the global-*p* result; `run_sed_fits.py pglobal --start`.
+- **2156 d has two components whenever *p* is fixed** (2.5-3.7, p_boot ≤ 0.0025). Only free
+  *p* makes it one component, by flattening that single component to p = 1.77. FFA vs SSA
+  makes no difference there (FFA never wins by Δχ² ≥ 4 at the selected n).
+- **Two consistent pictures, not distinguishable by these data alone:** (a) free *p*, *p*
+  falling 3.9 → 2.1 → 1.8 → 2.1 → 2.1 with one component after 1365 d (preferred by
+  ΔAIC ≈ 8-10, ΔBIC ≈ 13-17, but 2156 d is a poor fit, χ² 9.8/3); (b) constant p ≈ 3.7
+  with two components at every epoch: a low one at 6.2 → 4.1 → 4.6 → 3.6 → 2.5 GHz and a
+  high one at 19 → 18 → 20 → 13 → 12 GHz (each step down or within 1σ except the low
+  component's 4.1 → 4.6 GHz, 1.1σ up). (b) matches the 1365-d ALMA slope (free p = 3.9
+  there) and the 200-d evolution test (p ≈ 3.6-3.8). The late epochs only reach 24 GHz, so
+  "one shallow component" and "two steep components" fit them almost equally well.
+- Recommended arbiter: the joint frequency-time fit, which can test constant vs. evolving
+  *p* with time continuity built in. Variant not yet chosen for the paper table.
+
+### Feasibility: 200 d → 1365 d (2026-10-05)
+
+User question: the ~200 d data look 2-component already; can that SED evolve into the
+1365-d one? Script `sed_evolution_200_to_1365.py` (repo root): all data 190-1370 d
+(N = 23, including the Mutie 1217-d points since this is a light-curve-style fit),
+2 components (SSA/FFA), F_p ∝ t^a and ν_p ∝ t^b per component (b ≤ 0), t_ref = 600 d.
+
+- **Data:** at 263.5 d the VLA spectrum falls steeply from 24 to 41 GHz (α ≈ 1.5) but
+  the ALMA ~100 GHz flux (0.26-0.34 mJy, 199-355 d) is above the 41-GHz value, and
+  100 → 250 GHz falls again (α ≈ 1.1 at 199 d): two components, the upper one peaking
+  ~40-100 GHz.
+- **Simple power-law evolution does not fit:** best χ²/dof = 83/14 (shared *p*, ALMA errors
+  as in the CSV); 71/14 and 55/14 with 5% and 10% ALMA calibration terms; 42/13 with
+  separate *p* per component (and that fit pegs the lower component at p = 5). Worst
+  residuals: 263.5-d 24/41 GHz, 198.6-d 100 GHz, 789/796-d 6/10 GHz.
+- **The upper component evolves consistently:** ν_p ≈ 80 GHz at 263 d → ≈ 25 GHz at
+  1365 d (b ≈ −0.65 to −0.75), flux rising (a ≈ 1.3-1.5): plausibly the 1365-d ~20 GHz
+  component.
+- **The lower component cannot be traced back:** b pegs at 0 in every variant (its
+  turnover wants to stay at ~6-7 GHz or rise), i.e. it is not a smoothly evolving
+  continuation of anything in the 200-d data. Suggests emission that turns on between
+  ~263 and ~789 d (the rebrightening), which the joint frequency-time fit should model
+  with a turn-on time.
+- **ALMA errors had no calibration term** (some < 1%, e.g. 1.072 ± 0.0081 mJy at 1032 d),
+  unlike VLA (+10%). **Fixed 2026-10-06 (user decision):** `SN2018ivc-data-readin.ipynb`
+  cell 3 now adds 5% (Band 3, 84-116 GHz) and 10% (Bands 6/7, 211-373 GHz) in quadrature
+  to ALMA rows; CSV regenerated, diff = errors of the 19 ALMA rows only (e.g. 1032 d
+  99.3 GHz: 0.0081 → 0.054 mJy; 1364 d 100/250 GHz: 0.093/0.067 → 0.105/0.073 mJy).
+  The χ² values quoted above for this test used the pre-fix errors (the 5%/10% runs
+  approximate the fix). All `run_sed_fits.py` variants were restarted after the fix so
+  every variant uses the same data (the 1365-d epoch includes ALMA).
+
+## Paper table: `paper_tables.ipynb` (2026-10-05)
+
+`figure_notebooks/paper_tables.ipynb` → `tables/radio_sed_fits.{csv,tex}` and
+`tables/xray_spectral_fits.{csv,tex}` (AASTeX `deluxetable*`, 1σ errors, footnotes
+generated from the saved numbers). Reads saved outputs only; rerun it after
+`sed_fits_final.ipynb` or the X-ray scripts change. X-ray side documented in
+`CLAUDE_xray_SOP.md` ("Paper table").
+
+## Single-epoch table adopted: global p = 3.70 (2026-10-06)
+
+User decision: the single-epoch result kept alongside the joint fit is `pglobal_from_p3.5`
+(two SSA components per epoch, p = 3.70 +0.20/−0.19 shared by all epochs). Table:
+`tables/radio_sed_fits_single_epoch.{csv,tex}` via `figure_notebooks/paper_tables.ipynb`
+(the earlier free-*p* `tables/radio_sed_fits.*` were removed). Five-panel figure:
+`figures/sed_fits_final_pglobal_from_p3.5.png/.pdf`. Every 1→2 test p_boot < 0.001;
+2→3: 1365 d 0.95, 1715 d 0.10, 2664 d 0.12 (untestable at 2156 d and 2474+2549 d).
+
+## Joint frequency-time fit: prototype (2026-10-06)
+
+User proposal (2026-10-05): fit all data in frequency and time with a fixed set of ~3-4
+components, each always present (detectable or not), with every ν_p moving only down;
+a component appearing at higher ν is a new component.
+
+Prototype `joint_fit_prototype.py` (repo root): all data ≥ 190 d, VLASS excluded,
+N = 54. K SSA components sharing one *p*; each has F_p, ν_p at 1000 d with F_p ∝ t^a,
+ν_p ∝ t^b (b ≤ 0) and a smooth turn-on 1/(1 + (t_on/t)^8). 5K + 1 parameters,
+multi-start `least_squares` (200-800 starts, joblib).
+
+| K | χ²/dof | AIC | BIC | p |
+|---|---|---|---|---|
+| 2 | 214.9/43 | 236.9 | 258.8 | 2.69 |
+| 3 | 97.1/38 | 129.1 | 160.9 | 3.64 |
+| 4 | 59.6/33 | 101.6 | 143.3 | 3.70 |
+| 5 | 37.1/28 | 89.1 | 140.8 | 3.74 |
+
+- **p ≈ 3.6-3.7 for every K ≥ 3**, independently matching the single-epoch global p = 3.70.
+- **A high-frequency component present from the start** is found at K = 3 and 4: ν_p ≈ 29 GHz
+  at 1000 d with ν_p ∝ t^−0.71 (≈ 75 GHz at 263 d, 24 GHz at 1365 d, 14 GHz at 2664 d),
+  F_p ∝ t^1.25. Same component the 200 → 1365 d test traced.
+- **K = 4 best:** plus a component turning on at ~980 d with ν_p pinned at ~7.7 GHz (b at the 0
+  bound) and fading as t^−3.8; one turning on at ~2370 d (≈ 3.9 GHz at 2474 d, ν_p ∝ t^−0.70;
+  the late low-frequency rebrightening); and a ~0.4 GHz component below the band.
+- **Not reliable yet: the χ² surface is very multimodal.** The K = 5 best has one
+  near-zero component, i.e. it is effectively a 4-component solution with χ² = 37.1, far
+  below the 59.6 the K = 4 search found with 800 starts; re-seeding K = 4 from it wandered
+  to χ² = 124. Only 31/800 (K = 4) and 8/800 (K = 5) starts land within Δχ² = 1 of the
+  best. Several parameters sit at bounds (b = 0, t_on at the 50-d floor). The bootstrap
+  component test is not feasible on top of this.
+- Next-step options (awaiting user decision): a global sampler (dynesty nested sampling,
+  already in the redback/bilby stack: posteriors + Bayesian evidence for K); a more
+  physical per-component time profile (rise to a peak then decay, as a shock crossing a
+  shell) instead of power law + sharp turn-on; fixing p = 3.70; seeding from the
+  single-epoch tracks. Early data (4-56 d ALMA) not yet included.
+
+## Joint frequency-time fit: nested sampling, first round (2026-10-06/08)
+
+User decisions (2026-10-06): dynesty nested sampling with Bayesian evidence for K; each
+component's peak flux rises then decays (smoothly broken power law, S = 2) with
+ν_p ∝ (t/t_pk)^b, b ≤ 0; test constant vs evolving *p* (p = p0 (t/1000 d)^c).
+
+**Code:** `joint_fit_core.py` (model, ordered-t_pk priors, likelihood),
+`run_joint_fit.py K PMODE` (dynesty, default rslice sampling, 2000 live points, dlogz 0.5,
+checkpoints; outputs `model_params/joint_fit/K<K>_<PMODE>_{results.pkl,summary.json}`),
+`polish_joint_fit.py` (least-squares refinement of the top-50 samples → true best fit,
+`*_polished.json`; the sampler's max-L sample sits ~ndim/2 above the minimum),
+`figure_notebooks/joint_fit_results.ipynb` (evidence table `evidence_table.csv`, light
+curves, component tracks, SED snapshots, p(t); figures `figures/joint_fit_*`).
+Data: N = 54 (≥ 190 d, no VLASS). Runtime 4-32 min per run. The default rwalk sampler
+(1000 live) under-explored K ≥ 4 (K = 5 max-L χ² worse than K = 4); archived in
+`model_params/joint_fit/rwalk_nlive1000/`. rslice vs rwalk ln Z differed by ~2 at K = 4-5
+(quoted errors ~0.3), so treat ΔlnZ < ~3 as unresolved.
+
+| K | ln Z const | ln Z evol | χ²_min/dof const | χ²_min/dof evol | BIC const | BIC evol |
+|---|---|---|---|---|---|---|
+| 2 | −154.0 | −109.4 | 203.3/41 | 98.8/40 | 255.1 | 154.6 |
+| 3 | −121.0 | −101.8 | 85.5/35 | 62.6/34 | 161.3 | **142.4** |
+| 4 | −106.8 | −105.1 | 60.1/29 | 48.0/28 | 159.8 | 151.7 |
+| 5 | −103.1 | −97.5 | 27.5/23 | 29.5/22 | 151.2 | 157.1 |
+| 6 | −98.6 | **−88.5** | 19.4/17 | 14.8/16 | 167.0 | 166.4 |
+| 7 | −92.3 | | 7.8/11 | | 179.4 | |
+
+**Findings:**
+- **The evidence never turns over** (still rising at K = 6-7). Component peak times are
+  not stable between K and many sit in data gaps (355-789 d, 1032-1217 d); the best-evidence
+  model (K6_evol) swings by orders of magnitude between sessions (e.g. a ~30 mJy 6-10 GHz
+  spike near 950 d with no data there) and its posterior bands span decades. With ~9
+  distinct observing times, a free rise/decay per component lets each component fit a few
+  sessions on its own: the model is too flexible for the sampling. **Not usable as is.**
+- **BIC (from the polished minima) is minimized at K = 3 with evolving *p*** (142.4; next
+  best 151).
+- **Evolving *p* is preferred at every K** (ΔlnZ +45, +19, +1.7, +5.6, +10 for K = 2-6), with
+  **c ≈ −0.3 to −0.5 in every run** and p0 ≈ 3.1-3.7 at 1000 d: p falls from ≳ 4-5 at ~300 d
+  to ≈ 2.1-2.6 at 2664 d, matching the free-*p* single-epoch sequence (3.9 → 2.1). This is the
+  one robust result of this round.
+- Options for the next round (user to choose): narrower, physically typical priors on the
+  rise/decay indices (stops gap-filling transients) and rerun K = 2-5; a physically tied
+  model per component (Chevalier self-similar: F_p, ν_p from R ∝ t^m and CSM index s); or
+  treat the redback-csm spline-CSM fit (`CLAUDE_modelling_SOP.md`, Step 2c) as the physical
+  joint model and keep this one descriptive at K = 3 evolving *p*.
 
 ## Open items / not yet done
 

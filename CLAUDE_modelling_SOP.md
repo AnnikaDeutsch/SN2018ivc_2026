@@ -30,6 +30,20 @@ jump to Step 7's eruptive `gausswind_bpl` model, release `mexp`/`eexp`/`vwind`, 
 investigate further) — nothing further should run against `wind_bpl_radio` with
 the current fixed-parameter setup until that decision is made.
 
+**Update 2026-10-06:** Step 2b (Gaussian shells, best chi2/dof 50) and Step 2c (8-node
+spline CSM) are below. With the ALMA 5% calibration floor, the spline fit gives chi2/dof
+**11.1–11.5**, reproducibly: an Mdot ~ 1e-6 Msun/yr wind out to ~3e16 cm, with a density
+excess beyond that. 88% of the chi2 comes from t > 500 d.
+
+**Agreed plan (user, 2026-10-06):**
+1. Full-data rerun with the floor (done).
+2. Separate spline fits to the early (≤355 d) and late (≥789 d) data (done; each half is
+   still at chi2/dof ~11, see the Step 2c split results).
+3. p = 2.4 on the late half.
+4. Then decide on nested sampling.
+
+Free-free absorption is on hold (user, 2026-10-06).
+
 ## Environments
 
 - **`18ivc_csm`** (conda env, Python 3.11.15): the environment for all CSM modeling
@@ -232,6 +246,224 @@ nested-sampling run that would just chase the same walls at higher resolution.
 
 - **Would-be output (once unblocked):** Ṁ posterior (the primary science target),
   corner plot, multiband light-curve fit plot.
+- **Legend fix, 2026-09-18 (`csm_modeling/step2_replot_lightcurve.py`, plot-only, no
+  refit):** `step2_pilot_lightcurve.png`/`step2_pilot2_lightcurve.png`, as originally
+  saved by `result.plot_lightcurve()` in `step2_radio_only_fit.py`, had their legend
+  (one entry per unique frequency — 27 for this dataset — at redback's
+  `fontsize_legend=18`/`legend_cols=2`/`legend_location='best'` defaults) completely
+  cover the axes, obscuring the data, model curves, and x-axis label. Fixed by
+  reloading the saved results (`redback.result.read_in_result`; the transient is
+  reconstructed from the result's own metadata, no need to rebuild it) and
+  redrawing the legend compact and outside the axes
+  (`bbox_to_anchor=(1.02, 1.0)`, fontsize 6, 2 columns). Confirms visually what the
+  chi2 search already showed quantitatively: the model curves are systematically
+  too flat/low relative to the data's late-time rise, at every frequency.
+
+### Step 2b — free-form shell CSM (`generic_4shell_csm_bpl_radio`), in progress (2026-09-18)
+
+Follow-up to the Step 2 block, per user decision (2026-09-18) to let CSM density vary
+along a grid instead of a single smooth wind. redback-csm already ships this (no custom
+code needed): base power-law wind + up to 4 Gaussian shells (each `shellN_radius` [AU],
+`shellN_width` [AU], `shellN_density` [g/cm3]); shell density 0 disables a shell;
+`interval_sn` sets the homologous CSM age (v = r / interval_sn). Also available, not
+tried: `generic_8shell_csm_bpl`, `generic_spline*_csm_bpl`, `generic_pspline*_csm_bpl`
+(all have auto-generated `_radio`/`_xray` wrappers). Same fixed values as Step 2
+(`mej_sn=3`, `esn=1.2`, z=0.003793), same `p`/`nn_sn` prior widening.
+
+- **Scripts:** `csm_modeling/step2b_shell_radio_fit.py` (bilby/dynesty fit,
+  `--n-shells K`, same per-frequency wrapper as Step 2 -- the shell model has the same
+  scalar-frequency broadcast limitation), `csm_modeling/step2b_global_chi2_check.py`
+  (differential-evolution chi2 search; needs a picklable callable for `workers=-1`).
+  Disabled shells must still be passed `radius`/`width` placeholders (function
+  signature requires them) -- deleting them from the priors makes every call fail.
+- **Global chi2 results (150 DE iterations, logs in `diagnostics/step2b_global_chi2_*shell.log`),
+  chi2/dof:** 1 shell 60, 2 shells 76, 3 shells 78, 4 shells 86 (vs. 156 for `wind_bpl`).
+  Better than the single wind but still nowhere near an acceptable fit, and
+  **non-monotonic in shell count** (nested models can't truly be worse), so the DE search
+  is not converging in 15-21 dimensions -- these numbers are upper bounds on the best
+  achievable chi2, not the true minima. Best-fit shells often sit at a few AU (swept up
+  within ~days, long before most radio data) and `base_index` ~ -1, which looks like
+  local-minimum wandering rather than physics. **Do not run nested sampling on this yet.**
+- **Decisions (user, 2026-09-18) for all Step 2b fits from here:** eps_e = eps_b = 0.1
+  (`logepsb = logepse = -1`), `p` fixed. **p = 2.1**: the p values in
+  `sed_fit_commands.txt` (3.24 for 1300-2100 d, 1.8 for 2500/2650 d) were hand-fixed, not
+  measured; the only measured values are the free-p fits at 2500/2650 d (alpha = 0.57/0.55,
+  i.e. p = 1 + 2 alpha = 2.14/2.10; the 2100 d free fit is unreliable), and Step 2's
+  profile likelihood also preferred p ~ 1.95. Rerun with `--p 2.4` as a sensitivity check.
+- **Setup bugs found and fixed (in `step2b_shell_radio_fit.build_priors`):**
+  1. `interval_sn` sets the model's CSM velocity, v(r) = r / interval_sn. Free, the fits
+     drove it to 3-2700 d, i.e. CSM moving at or above the shock speed (unphysical). Now
+     fixed so v = 20 km/s at 5e16 cm (`interval_sn` ~ 2.9e5 d), consistent with the fixed `vwind`.
+  2. Default shell-radius prior (0.1-1e4 AU) could not reach the shock during the late
+     rise: for a baseline Mdot ~ 1e-4 wind the shock is at ~83 AU (10 d), 650 AU (100 d),
+     4300 AU (800 d), 10600 AU (2100 d), 13300 AU (2650 d). Now LogUniform(10, 2e4) AU.
+  3. `delta_sn = 3.0` returns an empty array (3-delta singularity); capped at 2.9.
+  4. `base_density` is normalized at 1e14 cm, not `r_inner` as the docstring says.
+- **Seeded multi-start search** (`step2b_seeded_search.py`, shells seeded at the shock
+  radius at 15/800/1700/2500 d, 24 starts, two-stage least squares): best chi2/dof = **50**
+  (1 shell/unseeded DE was 60, `wind_bpl` 156). Only 4 of 24 starts got below chi2/dof
+  ~131; the rest stall where the model flux is ~0 (no gradient). ~8 min per start.
+  Plot: `diagnostics/step2b_seeded_4shell_p2.1_best.png`.
+  **Read the best fit critically:** (a) the optimizer places narrow, dense shells in the
+  data gaps (~600-700 d and ~1900 d), giving spikes of hundreds to thousands of mJy that
+  nothing constrains, which is not a credible solution (four-panel explainer:
+  `diagnostics/step2b_seeded_4shell_p2.1_explainer.png`, script
+  `step2b_explainer_plot.py`); (b) the chi2 is dominated by the first ~20 d (model peaks at
+  ~30 d and undershoots the 4-7 d ALMA points by ~10x); (c) after ~1100 d the level of the
+  fit is close (within ~30% at 2500 d) but the SED shape is not.
+- **Structural limit (important):** `redback_csm/radio.py` implements synchrotron with
+  **self-absorption only (Chevalier 1998), no free-free absorption**. The repo's own SED
+  analysis (`mass_loss_rates.csv`, tau_5GHz up to ~20) attributes the 3-21 GHz turnovers
+  to free-free absorption. The SSA radius implied by the observed peaks (Chevalier &
+  Fransson scaling, D = 10.1 Mpc) is 1.3e16 cm (2100 d, comp 2), 1.9e15 cm (comp 3),
+  2.2e16 cm (2500 d free-p) = 100-1000 km/s, vs ~9000 km/s for the model shock. So an
+  SSA-only model cannot reproduce the observed low-frequency turnovers; expect a chi2
+  floor from this regardless of the density profile.
+- **Next candidates:** (1) penalize/forbid the gap-exploiting spikes (e.g. width >= ~0.3 r,
+  or cap the model flux in the data gaps) and add a seed with a dense inner shell for the
+  4-7 d ALMA points; (2) add free-free absorption on top of the redback-csm radio flux
+  (own code: tau_ff from the model's own upstream CSM density integrated ahead of the
+  shock; the machinery for tau_5GHz already exists in `mass_loss_rate.py`/`functions.py`);
+  (3) fit only t > ~1100 d, where the SSA-only model is already close; (4) spline models.
+
+### Step 2c — spline CSM (`generic_spline_csm_bpl_radio`), seeded search done (2026-10-02)
+
+User request (2026-10-01): try the spline CSM with the same setup as Step 2b. That means
+`mej_sn=3`, `esn=1.2`, z=0.003793, `interval_sn` fixed (20 km/s at 5e16 cm),
+eps_e = eps_b = 0.1, p = 2.1, `delta_sn` U(0, 2.9), `nn_sn` U(6, 100).
+
+- **Model:** 8 log-density nodes, PCHIP-interpolated in log r–log rho. Density is zero
+  outside [r_inner, r_outer], and the CSM is homologous with v = r / interval_sn.
+  - **Node radii are fixed (Claude's choice, not a user decision):** `log_r_inner=14.0`,
+    `log_r_outer=17.5`, giving nodes at log r = 14.0, 14.5, ..., 17.5. Each node is then a
+    density at a known radius, matching the "density on a grid" intent.
+  - Shock radius for an Mdot~1e-4 wind: 5.6e14 cm (4 d), 1.3e15 (10 d), 9.6e15 (100 d),
+    5.9e16 (800 d), 1.7e17 cm (2650 d). Nodes 1–7 therefore span the data; node 0 (1e14 cm)
+    is swept up before day 4 and is unconstrained.
+  - Node priors are U(-25, -12). The default floor of -22 is too high at the outer nodes.
+- **Free parameters (11):** `log_rho_0..7`, `delta_sn`, `nn_sn`, `eff`.
+- **Scripts:**
+  - `csm_modeling/step2c_spline_radio_fit.py`: per-frequency wrapper `spline_radio_multifreq`,
+    `build_priors`, and a bilby/dynesty `main` (not run yet).
+  - `csm_modeling/step2c_spline_seeded_search.py`: the same two-stage least-squares as Step 2b.
+    Nodes are seeded from a 20 km/s wind with Mdot in 1e-7–1e-4, slope -2.5 to -1.5, and
+    ±0.5 dex jitter per node. The script logs each start as it finishes.
+- **Runtime:** ~2.5 min per start. Run with `OMP_NUM_THREADS=1`. 48 starts on 8 procs takes
+  more than 30 min (this machine has only 4 performance cores). The first attempt was killed
+  by a 30-min background limit and lost everything, which is why the script now logs per start.
+- **Result (48 starts, log `diagnostics/step2c_spline_seeded_p2.1.log`, json/plots
+  `diagnostics/step2c_spline_seeded_p2.1{.json,_best.png,_density.png}`):**
+  - **Best chi2/dof = 28.6** (dof 52), versus 50 for 4 shells and 156 for `wind_bpl`.
+  - **Highly reproducible.** About 30 of 48 starts reach chi2/dof 28.6–29.6, with nodes 1–7
+    agreeing to ~0.05–0.3 dex. This is a real minimum, unlike Step 2b's scattered results.
+  - A secondary minimum at 41.7 (8 starts) has node 1 pinned at the -12 ceiling; ignore it.
+  - Other starts stall at hundreds or more.
+  - `delta_sn`, `nn_sn` and `eff` vary freely across equally good starts, so the radio data
+    don't constrain them.
+- **Best-fit density profile:**
+  - log rho = -17.4, -18.6, -19.8, -20.8, -21.2, -21.8 at log r = 15.0 ... 17.5.
+  - From ~3e14 to ~3e16 cm it tracks an **Mdot ≈ 1e-6 Msun/yr (20 km/s) wind**.
+  - Beyond ~3e16 cm it **flattens below r^-2**, rising to ~Mdot 1e-5-equivalent by 3e17 cm.
+    That excess density is what produces the late (>~500 d) radio rise.
+  - In 20 km/s wind lookback time, 3e16 cm is ~150 yr and 3e17 cm is ~1500 yr before explosion.
+  - The profile is smooth, with none of Step 2b's gap spikes.
+- **Fit quality:**
+  - The early ALMA points (4–7 d) now fit (chi2 0.4 for t < 10 d). Step 2b undershot them by ~10x.
+  - chi2 by epoch:
+
+    | Epoch | chi2 |
+    |---|---|
+    | 10–60 d | 61 |
+    | 60–400 d | 24 |
+    | **400–1100 d** | **951** |
+    | 1100–1500 d | 154 |
+    | 1500–2200 d | 107 |
+    | 2200–3000 d | 191 |
+
+  - The 400–1100 d chi2 is mostly two ALMA points: 1000.9 d at 235 GHz (-25 sigma, model
+    too bright) and 1031.9 d at 99 GHz (+15 sigma).
+  - The remaining misfits are SED-shape problems, consistent with the SSA-only limitation
+    noted in Step 2b:
+    - ~790 d at 6/10 GHz: the model is 3–4x too faint.
+    - 2664 d at 1.5 GHz and 1758 d at 3 GHz: the model is 2–2.5x too bright, because it
+      has no low-frequency (free-free) absorption.
+- **Rerun with the ALMA 5% calibration floor (2026-10-06).** The user added the floor to
+  `data/radio_18ivc_data.csv`. The Oct 2 run above used the old errors; its outputs were
+  renamed to `diagnostics/step2c_spline_seeded_p2.1_preALMAfloor*`. The new run (same
+  48 starts, outputs `diagnostics/step2c_spline_seeded_p2.1{.log,.json,_best.png,_density.png}`):
+  - **Best chi2/dof = 11.1.** 31 of 48 starts reach 11.5, again with nodes 1–7 agreeing to
+    ~0.1 dex. The density profile is essentially unchanged from the Oct 2 run (Mdot ~ 1e-6
+    wind to ~3e16 cm, flatter beyond).
+  - **Late data dominate:**
+
+    | Range | Points | chi2 | chi2 per point |
+    |---|---|---|---|
+    | t < 500 d | 17 | 67 | ~4 |
+    | t > 500 d | 46 | 510 | ~11 |
+
+  - The late misfit is SED shape:
+    - 1.5–3 GHz at 1758–2664 d: the model is ~2x too bright (no free-free absorption).
+    - 6–33 GHz at ~790 d and ~1369 d: the model is 2–3x too faint.
+    - 235–250 GHz at 1000–1364 d: the model is ~1.6–2.7x too bright (spectrum too flat at
+      p = 2.1).
+  - **Grid-edge problem:** in these low-density fits the shock is faster than the Mdot~1e-4
+    estimate above. It reaches ~4e16 cm at 355 d, 8–10e16 cm at 789 d and 2.3–3.2e17 cm at
+    2668 d. The single best start (delta 2.5, nn 72) hits r_outer = 3.16e17 cm right after
+    the last data point, which makes the model flux drop to zero. Its chi2 edge over the
+    11.5 group is therefore not trustworthy. **Use log_r_outer ≥ 18.0 for any further
+    spline fits.**
+- **Split early/late fits (2026-10-06, user idea).** Script
+  `csm_modeling/step2c_split_spline_search.py`; outputs
+  `diagnostics/step2c_split_{early,late}_p2.1{.log,.json,_best.png,_density.png}`.
+  - **Setup:** 12-node spline (`generic_spline12_csm_bpl_radio`) with log r = 14.0–18.0
+    (0.36 dex spacing). The data are split at the 355–789 d gap: early is t ≤ 355 d
+    (17 points), late is t ≥ 789 d (46 points).
+    - **Early:** nodes 0–8 free. Nodes 9–11 are fixed to the full-data 8-node profile.
+    - **Late:** nodes 0–6 are fixed to the early best fit; nodes 7–11 are free.
+    - `delta`/`nn`/`eff` are free in both. Each half ran 32 starts.
+    - The late fit doesn't depend on which early start supplies the inner nodes: all the
+      top early starts give M(<4e16 cm) ≈ 4e-4 Msun.
+  - **Early: chi2 53–57 (chi2/dof 10.6–11.4, dof 5).** That's barely better than the full
+    fit's chi2 of 67 on the same 17 points.
+    - Nodes 2–7 (5e14 to 3.5e16 cm) agree to ~0.1–0.2 dex across 21 converged starts and
+      match the full-data profile (Mdot ~ 1e-6).
+    - The dominant misfit is the **mm spectral slope**. At 17.1 d, 100 → 250 GHz goes
+      9.05 → 2.49 mJy (alpha ≈ -1.4, ±3.9 sigma). At 198.6 d alpha ≈ -1.1.
+    - p = 2.1 gives at most alpha = -0.55 optically thin, or about -1.05 with a cooling
+      break. These slopes need p ~ 3–3.8 or cooling.
+  - **Late: chi2 433 (chi2/dof 11.4, dof 38).** The full fit gives chi2 510 on the same
+    46 points.
+    - 26 of 32 starts land within chi2/dof 11.39–11.6. Nodes 8–10 (8e16–4e17 cm) agree to
+      ~0.05 dex: -21.2, -21.5, -22.2, consistent with the full fit.
+    - The residuals are the same SED-shape pattern as the full fit: 1.5–3 GHz too bright,
+      22–33 GHz too faint, 235–250 GHz too bright.
+  - **Tension at node 7 (3.5e16 cm, free in both halves):**
+    - The late fit wants it at ≥ -20 (-17.7 to -19.7). Forcing the early value of -20.8
+      costs delta chi2 = +45 to +60.
+    - The early fit forbids that. Fixing node 7 at -20 costs delta chi2 = +55 to +130, and
+      -19 costs +360, driven by the 199–355 d mm points.
+    - Interpretation: the late fit is adding mass in the unobserved 355–789 d gap to slow
+      the shock (r_shock at 789 d drops from 8–10e16 to 7e16 cm). A smaller radius pushes
+      the SSA peak to higher frequency, which is the only lever an SSA-only model has
+      against the late SED shape. This is the same small-radius requirement noted under
+      Step 2b's structural limit.
+    - The late best fit, extrapolated back in time, overshoots the 70–355 d data by
+      10–100x. **Not a credible CSM feature.**
+  - **Conclusion:** splitting doesn't rescue the fit. Each half on its own is still at
+    chi2/dof ~11, so the limitation is the emission model, not tension between the epochs:
+    - late: SSA only, no free-free absorption;
+    - both halves: mm slopes steeper than p = 2.1 allows.
+  - **Robust result:** the density profile is consistent between the halves and the full
+    fit at 5e14–3e16 cm (Mdot ~ 1e-6 Msun/yr at 20 km/s) and at 8e16–4e17 cm (flatter than
+    r^-2, ~1e-5-equivalent by 2e17 cm). The 3e16–8e16 cm region is unconstrained or in
+    tension.
+- **Data flag (resolved 2026-10-06; the user added a 5% ALMA calibration floor):** the 1000.9 d / 235.3 GHz point
+  (0.357 ± 0.0083 mJy, 2.3%) and the 1031.9 d / 99.3 GHz point (1.072 ± 0.0081 mJy, 0.8%)
+  have much smaller errors than every other ALMA row (5–48%).
+  - They look statistical-only, without the ~5–10% ALMA absolute flux-calibration error.
+  - Compare the nearly simultaneous 1024.4 d / 92.1 GHz point: 1.128 ± 0.069 mJy (6.1%).
+  - Together they contribute ~850 of the total chi2 of 1487. Without them, chi2/dof would be ~12.
+  - Provenance isn't documented in `CLAUDE_radio_SOP.md`. Check before adding an error floor.
 
 ## Step 3 — Baseline X-ray-only fit: `wind_bpl_xray`, not started
 

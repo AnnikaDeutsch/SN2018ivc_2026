@@ -1123,6 +1123,43 @@ figure files were deleted rather than left stale. See Step 6's note below
 `figures/xray_luminosity_light_curve.png/.pdf`. Executed under the
 `18ivc_clean` kernel via `jupyter nbconvert --execute --inplace`.
 
+## Step 5.5b — Counts-based hardness ratio (done 2026-09-18)
+
+Alternative to Step 5.5 at the user's request: HR measured directly from the
+observed counts in each epoch's own spectrum, no spectral model. The Step 5.5
+model-based outputs and figures are unchanged; these are separate files.
+
+- **Definition:** HR = C(2-8 keV) / C(0.3-2 keV), C = background-subtracted
+  source-region counts (same bands and hard/soft orientation as Step 5.5).
+- **Counts:** ungrouped source/background PHAs (`SN2018ivc_specextract.pi` for
+  20306, `SN2018ivc_merged_src.pi`/`_bkg.pi` for the merged epochs); channels
+  assigned to bands by RMF `EBOUNDS` channel-center energy. Background scaled by
+  (BACKSCAL x EXPOSURE) source/background ratio from the headers (0.1906 for
+  20306, whose source region was enlarged to 2.0"; 0.1262 for the merged epochs).
+- **Errors:** Bayesian 16th/84th percentiles of the ratio (Poisson source +
+  Poisson background, Jeffreys priors, BEHR-style), not Gaussian propagation,
+  since two epochs have only ~45-60 net counts per band. Plotted central value is
+  the plain net-count ratio (posterior median agrees to <0.01).
+- **Caveat:** raw count ratio, not response-corrected, so it folds in ACIS
+  effective area and its time-dependent contamination-layer soft-sensitivity
+  loss. Absolute values are not comparable to the flux-based HR.
+- **Script:** `data/Chandra/spectral_fitting/xray_hardness_ratio_counts.py`
+  (`18ivc_clean`, astropy only) -> `fits/xray_hardness_ratio_counts.csv`.
+- **Figure:** `figure_notebooks/xray_luminosity_light_curve_counts_hr.ipynb` ->
+  `figures/xray_luminosity_light_curve_counts_hr.png/.pdf` and `_proposal`
+  versions (top panel identical to the Step 5 figure, bottom panel counts HR).
+
+| Epoch | Net counts 0.3-2 / 2-8 keV | HR (counts) | HR (model, Step 5.5) |
+|---|---|---|---|
+| 20306 | 49.3 / 178.6 | 3.62 +0.65/-0.54 | 14.72 +3.51/-2.99 |
+| 29071+29072 | 44.6 / 62.7 | 1.41 +0.30/-0.25 | 2.45 +1.06/-0.79 |
+| 31211+31996 | 220.2 / 280.6 | 1.27 +0.12/-0.11 | 1.69 +0.19/-0.25 |
+
+Same monotonic softening trend as Step 5.5. The counts HR is much lower for
+20306: the model HR there comes from the poorly fitting Γ≈0.19 power law
+(rstat 2.4, Step 4) extrapolated to a very small soft flux, while the counts
+HR is the direct observable.
+
 ## Step 6 — Light curve modeling (`redback-csm`)
 
 Moved to its own dedicated document, **`CLAUDE_modelling_SOP.md`**, started
@@ -1198,3 +1235,44 @@ estimation and an eruptive/shell CSM model follow-up.
   softens over time. See Step 5.5 for full methodology, the environment
   gotcha found along the way (PyXspec's compiled module lives in the old
   `SN2018ivc` repo, not this one's), and the figure reference.
+
+## Imaging — 31211+31996 merged counts image (2026-10-02)
+
+For the paper's Figure 1 (`figure_notebooks/radio_xray_images.ipynb` →
+`figures/sn2018ivc_radio_xray_images.png/.pdf`). Output dir:
+`data/Chandra/31211_31996_merged/image/`.
+
+1. `merge_obs "31211/repro/evt_noflares.fits,31996/repro/evt_noflares.fits" 31211_31996_merged/image/ bands="0.5:7:2.3" binsize=0.5 refcoord="40.6696 -0.0133"`
+   wrote the reprojected `merged_evt.fits` (100118 events = 54537 + 45581, EXPOSURE
+   36534 s) but was **killed at the 30-min limit while building full-field exposure
+   maps** (instmaps/asphists only; no `_thresh.expmap`/`_flux.img`). Not rerun: not
+   needed for a small on-axis counts image.
+2. Cutout counts image (0.5 sky px = 0.246"/px, ±98" around the nucleus):
+   `dmcopy "merged_evt.fits[energy=500:7000][bin x=3896:4296:0.5,y=3896:4296:0.5]" SN2018ivc_merged_0.5-7keV_cutout.img`
+   Not exposure-corrected (exposure flat across this field).
+3. Astrometry check vs. VLA 10 GHz (2025-11-15 = 2549 d per FITS DATE-OBS, B config): SN and nucleus centroids
+   agree to <0.4" between Chandra and VLA, so no registration shift applied.
+
+## Paper table — spectral fit parameters (2026-10-05)
+
+`figure_notebooks/paper_tables.ipynb` → `tables/xray_spectral_fits.{csv,tex}` (AASTeX
+`deluxetable*`). One row per epoch, adopted models as of 2026-09-08 (20306 and
+29071+29072 powerlaw; 31211+31996 bremss+gauss), N_H frozen at Galactic in all.
+
+- **Parameters now come from the same PyXspec refit as the fluxes/luminosities.**
+  New script `data/Chandra/spectral_fitting/xray_param_table_pyxspec.py` (run under
+  the PyXspec env recipe in Step 5.5) repeats the `xray_flux_luminosity_pyxspec_0p3_10kev.py`
+  setup exactly and saves parameter values with 1σ errors (XSPEC `error`, Δstat = 1),
+  the Gaussian equivalent width (`eqwidth`, 68% MC), exposure and net counts →
+  `fits/xray_param_table_pyxspec.csv`. Fit statistics match the flux CSV exactly
+  (checked in the notebook).
+- **These differ from the Sherpa Step 4 values** because PyXspec's grppha grouping differs
+  (see Step 5 "Redone 2026-09-07/08"): 20306 Γ = 0.07 ± 0.14 (Sherpa 0.19 ± 0.13);
+  29071+29072 Γ = 1.31 ± 0.25 (Sherpa 1.33 ± 0.19); 31211+31996 kT = 7.7 (+2.6/−1.6) keV
+  (Sherpa 8.2), line 2.957 ± 0.031 keV, EW = 0.20 (+0.12/−0.10) keV, σ at the 0.055 keV
+  floor (1σ upper 0.070 keV). The table uses the PyXspec values throughout.
+- **Line significance:** the Protassov-style bootstrap described as "deprioritized before
+  completion" in Step 4 actually has all 1000 simulations in
+  `fits/gauss_significance_test_bremss.csv`. Against the observed ΔW = 9.50:
+  p = 0.039 (39/1001), ≈ 2.1σ. **Not a significant detection.** Decision (user,
+  2026-10-05): keep bremss+gauss in the table, footnote the ~2σ significance.
