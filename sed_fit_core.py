@@ -4,10 +4,17 @@ Used by `run_sed_fits.py` (heavy runs, one variant per call) and
 `figure_notebooks/sed_fits_final.ipynb` (loads saved results, comparison, figures).
 Method and decisions: CLAUDE_radio_SOP.md, "Final single-epoch SED fits".
 
-Model: n components (SSA, Nayana et al. 2022 form, or FFA external screen), one electron
-index p per epoch shared by all components. Fit vector
-theta = [p, log F_1..n, log nu_1, dlog nu_2..n] (+ [a, b] for the joint 2474+2549 epoch);
-the leading p is dropped when p is fixed (`fixp` not None). F in mJy, nu in GHz.
+Model: n components (SSA, Nayana et al. 2022 form, or FFA external screen), one optically
+thin spectral index alpha per epoch shared by all components (F_nu ∝ nu^-alpha). Fit vector
+theta = [alpha, log F_1..n, log nu_1, dlog nu_2..n] (+ [a, b] for the joint 2474+2549 epoch);
+the leading alpha is dropped when alpha is fixed (`fixa` not None). F in mJy, nu in GHz.
+
+Parameterized in alpha, not p, since 2026-12-08 (user decision): the alpha-p relation depends
+on whether the band is above the cooling break (alpha = (p-1)/2 uncooled, p/2 cooled). The SSA
+kernel's optically thick-to-thin transition needs a p; it uses the uncooled p = 2 alpha + 1.
+Results tables give alpha plus p under both relations (p_uncooled, p_cooled).
+Results saved before this change (tags freep, pX.Y, pglobal_*) are p-based; `load_variant`
+converts them to alpha on load. The p-based code is in git history (commit ad4f84d).
 """
 import itertools
 import pickle
@@ -25,9 +32,8 @@ P_THRESH = 0.0027       # 3 sigma
 DCHI2_FFA = 4.0         # FFA combination must beat best all-SSA by this much
 N_START = 40            # multi-start count for fits to the real data
 N_START_SIM = 3         # random starts per fit inside the bootstrap (plus the real-data best-fit seed); 6 was too slow for 2->3 tests
-P_BOUNDS = (1.5, 5.0)   # free-p range
-P_GRID = np.round(np.arange(1.6, 4.801, 0.05), 3)   # global-p profile grid
-FIXED_P = [2.5, 3.0, 3.5]
+A_BOUNDS = (0.25, 2.0)  # free-alpha range (= p 1.5-5.0 uncooled, the old p bounds)
+A_GRID = np.round(np.arange(0.30, 1.9001, 0.025), 4)   # alpha profile grid (= old p grid 1.6-4.8)
 T_REF_JOINT = 2474.0
 
 # Epochs: exact session phases (days). VLASS (2561) and Mutie et al. 2022 (1217) excluded by construction.
@@ -60,69 +66,72 @@ def epoch_arrays(ep):
 
 
 # ---------------------------------------------------------------- models
-def ssa(nu, F, nup, p):
-    # Nayana et al. 2022 form (same as functions.F_SSA_Nayana), with -expm1 for numerical stability
+def ssa(nu, F, nup, alpha):
+    # Nayana et al. 2022 form (same as functions.F_SSA_Nayana), with -expm1 for numerical stability.
+    # tau = (nu/nu_p)^-(alpha + 5/2), i.e. -(p+4)/2 with the uncooled p = 2 alpha + 1.
     x = nu / nup
-    return 1.582 * F * x**2.5 * (-np.expm1(-x**(-(p + 4) / 2)))
+    return 1.582 * F * x**2.5 * (-np.expm1(-x**(-(alpha + 2.5))))
 
 
-def ffa(nu, F, nuff, p):
-    # External free-free screen: tau = (nu/nu_ff)^-2.1; intrinsic optically thin synchrotron nu^-alpha
+def ffa(nu, F, nuff, alpha):
+    # External free-free screen (Weiler et al. 1986/2002 form at one epoch): tau = (nu/nu_ff)^-2.1;
+    # intrinsic optically thin synchrotron nu^-alpha. F = unabsorbed flux at nu_ff (observed F/e there).
     x = nu / nuff
-    return F * x**(-(p - 1) / 2) * np.exp(-x**-2.1)
+    return F * x**(-alpha) * np.exp(-x**-2.1)
 
 
 KERNEL = {"S": ssa, "F": ffa}
 
 
-def unpack(theta, n, joint=False, fixp=None):
-    th = np.r_[fixp, theta] if fixp is not None else np.asarray(theta)
-    p = th[0]
+def unpack(theta, n, joint=False, fixa=None):
+    th = np.r_[fixa, theta] if fixa is not None else np.asarray(theta)
+    alpha = th[0]
     F = 10**th[1:1 + n]
     nu = 10**np.cumsum(th[1 + n:1 + 2 * n])
     ab = th[1 + 2 * n:1 + 2 * n + 2] if joint else (0.0, 0.0)
-    return p, F, nu, ab
+    return alpha, F, nu, ab
 
 
-def model(theta, nu, types, t=None, fixp=None):
+def model(theta, nu, types, t=None, fixa=None):
     n = len(types)
     joint = t is not None
-    p, F, nup, (a, b) = unpack(theta, n, joint, fixp)
+    alpha, F, nup, (a, b) = unpack(theta, n, joint, fixa)
     tr = (t / T_REF_JOINT) if joint else 1.0
-    return sum(KERNEL[ty](nu, F[i] * tr**a, nup[i] * tr**b, p) for i, ty in enumerate(types))
+    return sum(KERNEL[ty](nu, F[i] * tr**a, nup[i] * tr**b, alpha) for i, ty in enumerate(types))
 
 
-def bounds(n, joint=False, fixp=None):
-    lo = [P_BOUNDS[0]] + [-2.0] * n + [np.log10(0.3)] + [0.0] * (n - 1)
-    hi = [P_BOUNDS[1]] + [2.5] * n + [np.log10(300.0)] + [3.0] * (n - 1)
+def bounds(n, joint=False, fixa=None):
+    lo = [A_BOUNDS[0]] + [-2.0] * n + [np.log10(0.3)] + [0.0] * (n - 1)
+    hi = [A_BOUNDS[1]] + [2.5] * n + [np.log10(300.0)] + [3.0] * (n - 1)
     if joint:
         lo += [-15.0, -15.0]   # a, b
         hi += [15.0, 0.0]      # b <= 0: turnover frequencies can only move down
     lo, hi = np.array(lo), np.array(hi)
-    return (lo[1:], hi[1:]) if fixp is not None else (lo, hi)
+    return (lo[1:], hi[1:]) if fixa is not None else (lo, hi)
 
 
-def n_params(n, joint=False, fixp=None):
-    return 2 * n + (0 if fixp is not None else 1) + (2 if joint else 0)
+def n_params(n, joint=False, fixa=None):
+    return 2 * n + (0 if fixa is not None else 1) + (2 if joint else 0)
 
 
-def random_start(n, joint, rng, fixp=None):
+def random_start(n, joint, rng, fixa=None):
     lognu = np.sort(rng.uniform(np.log10(0.5), np.log10(200.0), n))
-    th = np.r_[rng.uniform(2.0, 3.5), rng.uniform(-0.5, 1.5, n), lognu[0], np.diff(lognu)]
+    # alpha in [0.5, 1.25] (= old p start range 2.0-3.5; same draws, so same starting points)
+    th = np.r_[rng.uniform(0.5, 1.25), rng.uniform(-0.5, 1.5, n), lognu[0], np.diff(lognu)]
     if joint:
         th = np.r_[th, rng.uniform(-3, 3), rng.uniform(-3, 0)]
-    return th[1:] if fixp is not None else th
+    return th[1:] if fixa is not None else th
 
 
-def fit(nu, f, e, types, t=None, fixp=None, n_start=N_START, seeds=(), rng=None):
+def fit(nu, f, e, types, t=None, fixa=None, n_start=N_START, seeds=(), rng=None):
     rng = rng if rng is not None else np.random.default_rng(1)
     n, joint = len(types), t is not None
-    lo, hi = bounds(n, joint, fixp)
-    starts = [np.asarray(s, float) for s in seeds] + [random_start(n, joint, rng, fixp) for _ in range(n_start)]
+    lo, hi = bounds(n, joint, fixa)
+    starts = [np.asarray(s, float) for s in seeds] + [random_start(n, joint, rng, fixa) for _ in range(n_start)]
     best = None
     for th in starts:
         th = np.clip(th, lo + 1e-6, hi - 1e-6)
-        r = least_squares(lambda x: (model(x, nu, types, t, fixp) - f) / e, th, bounds=(lo, hi), method="trf")
+        r = least_squares(lambda x: (model(x, nu, types, t, fixa) - f) / e, th, bounds=(lo, hi), method="trf")
         if best is None or r.cost < best.cost:
             best = r
     best.chi2 = 2 * best.cost
@@ -148,7 +157,7 @@ def param_errors(r):
 
 
 # ---------------------------------------------------------------- bootstrap
-def sim_stat(nu, f_model, e, t, n, seed, seeds_by_type, fixp):
+def sim_stat(nu, f_model, e, t, n, seed, seeds_by_type, fixa):
     """One simulated Delta chi2 = min_types chi2(n) - min_types chi2(n+1).
 
     Takes plain arrays (not the fit objects) so the payload sent to each worker is small.
@@ -157,12 +166,12 @@ def sim_stat(nu, f_model, e, t, n, seed, seeds_by_type, fixp):
     fsim = f_model + rng.normal(0, e)
     out = []
     for m in (n, n + 1):
-        out.append(min(fit(nu, fsim, e, ty, t, fixp, n_start=N_START_SIM, seeds=[seeds_by_type[ty]], rng=rng).chi2
+        out.append(min(fit(nu, fsim, e, ty, t, fixa, n_start=N_START_SIM, seeds=[seeds_by_type[ty]], rng=rng).chi2
                        for ty in type_combos(m)))
     return out[0] - out[1]
 
 
-def run_variant(fixp, tag, n_sim=N_SIM, verbose=True):
+def run_variant(fixa, tag, n_sim=N_SIM, verbose=True):
     t_start = time.time()
     fits, rows = {}, []
     for name, ep in EPOCHS.items():
@@ -170,16 +179,16 @@ def run_variant(fixp, tag, n_sim=N_SIM, verbose=True):
         N = len(nu)
         fits[name] = {}
         for n in [1, 2, 3]:
-            k = n_params(n, ep["joint"], fixp)
+            k = n_params(n, ep["joint"], fixa)
             if N - k < 1:
                 continue
             for ty in type_combos(n):
-                r = fit(nu, f, e, ty, t, fixp)
+                r = fit(nu, f, e, ty, t, fixa)
                 fits[name][ty] = r
                 aicc, bic = info_criteria(r.chi2, k, N)
-                p_, F_, nu_, ab_ = unpack(r.x, n, ep["joint"], fixp)
+                p_, F_, nu_, ab_ = unpack(r.x, n, ep["joint"], fixa)
                 rows.append(dict(epoch=name, n=n, types=ty, k=k, N=N, dof=N - k, chi2=r.chi2,
-                                 chi2_red=r.chi2 / (N - k), AICc=aicc, BIC=bic, p=p_,
+                                 chi2_red=r.chi2 / (N - k), AICc=aicc, BIC=bic, alpha=p_,
                                  F_mJy=";".join(f"{v:.3f}" for v in F_),
                                  nu_GHz=";".join(f"{v:.3f}" for v in nu_),
                                  a=ab_[0] if ep["joint"] else np.nan, b=ab_[1] if ep["joint"] else np.nan))
@@ -196,17 +205,17 @@ def run_variant(fixp, tag, n_sim=N_SIM, verbose=True):
         N = len(nu)
         n = 1
         while True:
-            if N - n_params(n + 1, ep["joint"], fixp) < 1:
+            if N - n_params(n + 1, ep["joint"], fixa) < 1:
                 boot_rows.append(dict(epoch=name, test=f"{n}->{n + 1}", dchi2_obs=np.nan, p_boot=np.nan,
                                       note=f"n={n + 1} has dof < 1; cannot test"))
                 break
             ty0, r0 = best_of(name, n)
             dobs = r0.chi2 - best_of(name, n + 1)[1].chi2
-            f_model = model(r0.x, nu, ty0, t, fixp)
+            f_model = model(r0.x, nu, ty0, t, fixa)
             seeds_by_type = {ty: fits[name][ty].x for ty in type_combos(n) + type_combos(n + 1)}
             t0 = time.time()
             dsim = np.array(Parallel(n_jobs=-1, batch_size=16)(
-                delayed(sim_stat)(nu, f_model, e, t, n, 10_000 * n + s, seeds_by_type, fixp)
+                delayed(sim_stat)(nu, f_model, e, t, n, 10_000 * n + s, seeds_by_type, fixa)
                 for s in range(n_sim)))
             pb = (1 + np.sum(dsim >= dobs)) / (1 + n_sim)
             boot_rows.append(dict(epoch=name, test=f"{n}->{n + 1}", dchi2_obs=dobs, p_boot=pb,
@@ -232,11 +241,11 @@ def run_variant(fixp, tag, n_sim=N_SIM, verbose=True):
         r = combos[ty]
         chosen[name] = (ty, r, gain, best_ty)
         cov, err = param_errors(r)
-        lo, hi = bounds(n, joint, fixp)
+        lo, hi = bounds(n, joint, fixa)
         flags = np.isclose(r.x, lo, atol=1e-4) | np.isclose(r.x, hi, atol=1e-4)
-        p, F, nup, (a, b) = unpack(r.x, n, joint, fixp)
-        off = 0 if fixp is not None else 1     # index offset of the log F block
-        p_err = np.nan if fixp is not None else err[0]
+        alpha, F, nup, (a, b) = unpack(r.x, n, joint, fixa)
+        off = 0 if fixa is not None else 1     # index offset of the log F block
+        alpha_err = np.nan if fixa is not None else err[0]
         A = np.zeros((n, len(r.x)))
         for kk in range(n):
             A[kk, off + n:off + n + kk + 1] = 1.0
@@ -244,9 +253,10 @@ def run_variant(fixp, tag, n_sim=N_SIM, verbose=True):
         for kk in range(n):
             row = dict(variant=tag, epoch=name, component=kk + 1, kernel={"S": "SSA", "F": "FFA"}[ty[kk]],
                        F_mJy=F[kk], logF_err_dex=err[off + kk], nu_GHz=nup[kk], lognu_err_dex=lognu_err[kk],
-                       p=p, p_err=p_err, p_fixed=fixp is not None, alpha=(p - 1) / 2, alpha_err=p_err / 2,
-                       chi2=r.chi2, dof=len(ep["df"]) - n_params(n, joint, fixp),
-                       at_bound=bool((fixp is None and flags[0]) or flags[off + kk] or flags[off + n + kk]))
+                       alpha=alpha, alpha_err=alpha_err, alpha_fixed=fixa is not None,
+                       p_uncooled=2 * alpha + 1, p_cooled=2 * alpha, p_err=2 * alpha_err,
+                       chi2=r.chi2, dof=len(ep["df"]) - n_params(n, joint, fixa),
+                       at_bound=bool((fixa is None and flags[0]) or flags[off + kk] or flags[off + n + kk]))
             if joint:
                 row.update(t_ref=T_REF_JOINT, a=a, a_err=err[off + 2 * n], b=b, b_err=err[off + 2 * n + 1],
                            at_bound=row["at_bound"] or bool(flags[off + 2 * n] or flags[off + 2 * n + 1]))
@@ -254,33 +264,34 @@ def run_variant(fixp, tag, n_sim=N_SIM, verbose=True):
     params = pd.DataFrame(param_rows)
     if verbose:
         print(f"[{tag}] done in {time.time() - t_start:.0f} s; selection = {selection}", flush=True)
-    return dict(tag=tag, fixp=fixp, fits=fits, grid=grid, boot=boot, selection=selection,
+    return dict(tag=tag, param="alpha", fixa=fixa, fits=fits, grid=grid, boot=boot, selection=selection,
                 chosen=chosen, params=params)
 
 
-# ---------------------------------------------------------------- global p
-def profile_rows(nu, f, e, t, n, pgrid):
+# ---------------------------------------------------------------- alpha profiles / global alpha
+def profile_rows(nu, f, e, t, n, agrid):
+    # min chi2 over kernel combinations at each fixed alpha.
     # takes arrays: worker processes import this module fresh, without the loaded epoch data
-    return np.array([min(fit(nu, f, e, ty, t, pv, n_start=15).chi2 for ty in type_combos(n)) for pv in pgrid])
+    return np.array([min(fit(nu, f, e, ty, t, av, n_start=15).chi2 for ty in type_combos(n)) for av in agrid])
 
 
-def compute_profiles(pgrid=P_GRID):
+def compute_profiles(agrid=A_GRID):
     jobs = [(name, n) for name, ep in EPOCHS.items() for n in [1, 2, 3]
-            if len(ep["df"]) - n_params(n, ep["joint"], 3.0) >= 1]
-    out = Parallel(n_jobs=-1)(delayed(profile_rows)(*epoch_arrays(EPOCHS[name]), n, pgrid) for name, n in jobs)
+            if len(ep["df"]) - n_params(n, ep["joint"], 1.0) >= 1]
+    out = Parallel(n_jobs=-1)(delayed(profile_rows)(*epoch_arrays(EPOCHS[name]), n, agrid) for name, n in jobs)
     return dict(zip(jobs, out))
 
 
-def global_p(profiles, counts, pgrid=P_GRID):
+def global_alpha(profiles, counts, agrid=A_GRID):
     tot = sum(profiles[(name, counts[name])] for name in EPOCHS)
     i = int(np.argmin(tot))
-    i = min(max(i, 1), len(pgrid) - 2)
-    c2, c1, c0 = np.polyfit(pgrid[i - 1:i + 2], tot[i - 1:i + 2], 2)
-    p_hat = -c1 / (2 * c2) if c2 > 0 else pgrid[i]
-    chi2_min = np.polyval([c2, c1, c0], p_hat)
-    fine = np.linspace(pgrid[0], pgrid[-1], 3001)
-    inside = fine[np.interp(fine, pgrid, tot) <= chi2_min + 1]
-    return p_hat, chi2_min, inside.min(), inside.max(), tot
+    i = min(max(i, 1), len(agrid) - 2)
+    c2, c1, c0 = np.polyfit(agrid[i - 1:i + 2], tot[i - 1:i + 2], 2)
+    a_hat = -c1 / (2 * c2) if c2 > 0 else agrid[i]
+    chi2_min = np.polyval([c2, c1, c0], a_hat)
+    fine = np.linspace(agrid[0], agrid[-1], 3001)
+    inside = fine[np.interp(fine, agrid, tot) <= chi2_min + 1]
+    return a_hat, chi2_min, inside.min(), inside.max(), tot
 
 
 # ---------------------------------------------------------------- I/O
@@ -295,5 +306,30 @@ def save_variant(res, out_dir=OUT_PARAMS):
 
 
 def load_variant(tag, out_dir=OUT_PARAMS):
+    """Load a saved variant, with alpha-based fit vectors.
+
+    Pre-2026-12-08 pickles (freep, pX.Y, pglobal_*) stored p as theta[0] / `fixp`. They are
+    converted on load: alpha = (p - 1)/2, the Jacobian's first column x2 (d/dalpha = 2 d/dp),
+    so `model`, `unpack` and `param_errors` work on them unchanged. Their CSVs are not touched.
+    """
     with open(f"{out_dir}/sed_final_{tag}.pkl", "rb") as fh:
-        return pickle.load(fh)
+        res = pickle.load(fh)
+    if res.get("param") == "alpha":
+        return res
+    fixp = res.pop("fixp", None)
+    res["fixa"] = None if fixp is None else (fixp - 1) / 2
+    converted = set()
+    for name, fits in res["fits"].items():
+        for r in fits.values():
+            if fixp is None and id(r) not in converted:
+                r.x = r.x.copy()
+                r.x[0] = (r.x[0] - 1) / 2
+                r.jac = r.jac.copy()
+                r.jac[:, 0] *= 2
+                converted.add(id(r))
+    for k in ("p_hat", "p_lo", "p_hi"):
+        if k in res:
+            res["alpha" + k[1:]] = (res[k] - 1) / 2
+    res["param"] = "alpha"
+    res["converted_from_p"] = True
+    return res

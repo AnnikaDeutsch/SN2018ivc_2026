@@ -30,13 +30,21 @@ Anything outside this scope goes under "Deferred to Paper II".
 ## To do — Paper I
 
 ### Housekeeping
-- [ ] **User:** commit the 15–26 Oct 2026 work. It's still uncommitted; the last commit
-  is 42a4f79 (14 Oct). Claude can stage it and propose how to group it into commits.
-- [ ] Decide what to do with untracked clutter: the `.aptx` backups, `__pycache__/`,
-  `.DS_Store`, and large `csm_modeling/diagnostics/` outputs. Options: `.gitignore` them
-  or commit them.
+- (nothing open)
 
 ### Radio: epoch-by-epoch SSA fits
+- [ ] **Independent vs. tied-α test (user plan, 2026-12-08).** Work in α (F_ν ∝ ν^−α), never
+  p; state the α–p relation (uncooled α = (p−1)/2, cooled α = p/2). FFA kernels stay in; if
+  never preferred, say so, with the caveat that the data can't really distinguish SSA from
+  FFA. Hypotheses, each epoch fit on its own with bootstrap component counts:
+  H_ind = α free per epoch; H_tied = α fixed at the 1365 d value (1.44 ± 0.11) at later
+  epochs. Replaces the global p = 3.70 table for Paper I.
+  - [ ] 2. Add fixed-α variants a1.44, plus a1.33 / a1.55 (±1σ sensitivity) and rerun `freea`.
+  - [ ] 3. Per-epoch α profile scan (Δχ² vs α, n = 1 and 2, min over kernels).
+  - [ ] 4. Figure notebook: Fig. 1 Δχ²(α) per epoch with the 1365 d band; Table 1 per-epoch
+    H_ind vs H_tied (n, p_boot, kernels, Δχ²(FFA−SSA), α, ν_p, F_p, χ²/dof, BIC, ΔBIC, totals);
+    Table 2 α → p uncooled/cooled; Fig. 2 SED grid both models + residuals; Fig. 3 (opt.) α vs t.
+  - [ ] 5. Radio SOP updated with the results.
 - [ ] Check whether any earlier cm data exist. This is from the email list, and you
   expect there isn't any. The Step 2d model predicts 10–40 GHz at ~3–10 mJy between
   ~20 and 100 d, so any data or limits there would matter.
@@ -137,6 +145,14 @@ Anything outside this scope goes under "Deferred to Paper II".
 ## Completed
 
 ### Paper I
+- [x] SED fits reparameterized in α (`sed_fit_core.py`, `run_sed_fits.py`); exact
+  reproduction of the p-based fits verified; old pickles convert on load; α convention in the
+  radio SOP (2026-12-08). Item 1 of the independent-vs-tied-α plan.
+- [x] Committed the 15–26 Oct work as one "cleanup" commit, ad4f84d on `paper1`
+  (2026-12-08). Pushed to GitHub; `paper1` tracks `origin/paper1` (2026-12-08).
+- [x] Untracked clutter handled (2026-12-08): `.gitignore` now covers `redback/`,
+  `redback-csm/`, `radio_lightcurves/` (nested clones), `__pycache__/`, `.DS_Store` and
+  `*.aptbackup`. The `csm_modeling/diagnostics/` outputs (~81 MB) were committed.
 - [x] Light-curve figures use the canonical bands with ×3 offsets (2026-10-15; email list).
 - [x] Radio single-epoch SED fits finalized: `sed_fits_final.ipynb` with free/fixed/global
   p variants, bootstrap component tests (2026-10-05/06).

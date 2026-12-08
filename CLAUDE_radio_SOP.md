@@ -931,6 +931,40 @@ Data: N = 54 (≥ 190 d, no VLASS). Runtime 4-32 min per run. The default rwalk 
   treat the redback-csm spline-CSM fit (`CLAUDE_modelling_SOP.md`, Step 2c) as the physical
   joint model and keep this one descriptive at K = 3 evolving *p*.
 
+## Spectral-index convention and α-based refit (2026-12-08)
+
+**User decision: work in the optically thin spectral index α throughout, not p.** Convention
+F_ν ∝ ν^(−α). The α–p relation depends on cooling: α = (p − 1)/2 below the cooling break,
+α = p/2 above it. The paper must state which relation is used wherever p appears.
+
+**Code (item 1 of the Paper I SED plan, done):** `sed_fit_core.py` and `run_sed_fits.py`
+now fit α directly. Fit vector `[alpha, log F..., log nu_1, dlog nu...]`; `fixa` replaces
+`fixp`; `A_BOUNDS = (0.25, 2.0)` and `A_GRID` (0.30–1.90, step 0.025) are the old p bounds and
+grid mapped with the uncooled relation. Kernels:
+- SSA (Nayana et al. 2022 form): F = 1.582 F_p x^(5/2) [1 − exp(−x^−(α+5/2))], x = ν/ν_p. The
+  τ exponent −(α + 5/2) is the uncooled −(p + 4)/2, so the shape near the peak assumes no cooling.
+- FFA (homogeneous external screen, Weiler et al. 1986/2002 single-epoch form):
+  F = F_ff x^(−α) exp(−x^−2.1), x = ν/ν_ff. F_ff is the unabsorbed flux at ν_ff (the observed
+  flux there is F_ff/e); the FFA peak is at x = (2.1/α)^(1/2.1).
+
+Variants: `freea` (α free per epoch), `aX.XX` (α fixed), `aglobal --start <variant>`. Param
+CSVs give `alpha`, `alpha_err`, `alpha_fixed`, `p_uncooled` = 2α + 1, `p_cooled` = 2α,
+`p_err` = 2σ_α. The model grid CSV has an `alpha` column.
+
+**Verified:** refitting every epoch × kernel combination in α reproduces the saved `freep` grid
+exactly (max |Δχ²| = 4e−10, max |α − (p − 1)/2| = 1e−6; identical starting points by
+construction). `core.load_variant` converts the pre-2026-12-08 p-based pickles (`freep`,
+`pX.Y`, `pglobal_*`) to α on load (θ₀ → (p − 1)/2, Jacobian column ×2, `fixa` = (fixp − 1)/2);
+recomputed χ² match the stored values. Their CSVs are unchanged (still p columns).
+
+**Not yet updated:** `figure_notebooks/sed_fits_final.ipynb` (reads `res["fixp"]` and labels
+`unpack()`'s first value as p) and `paper_tables.ipynb` (reads the p-based CSVs). Both are
+superseded by the Paper I hypothesis-comparison notebook (`CLAUDE_to-do.md`); don't rerun
+them without updating.
+
+Note from the freep grid (unchanged): several 2- and 3-component fits at 2156 and 2664 d run α
+to the 2.0 upper bound (old p = 5); those are not the selected models.
+
 ## Open items / not yet done
 
 - No SED model fits exist for the three early epochs (4/20/200 days) or any epoch
