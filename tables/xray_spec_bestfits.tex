@@ -1,0 +1,23 @@
+\begin{deluxetable*}{cccccccccc}
+\tablecaption{Best fit model and parameters from X-ray observations (\S \ref{sec:xray_em_model}). Rows are ObsID 20306 and the merged spectra of ObsIDs 29071+29072 and 31211+31996. Galactic absorption (\texttt{tbabs}) was frozen at $N_{\rm H} = 2.6\times10^{20}$ cm$^{-2}$ for all epochs. Spectra grouped to 15 counts per bin and fit over 0.3--10 keV with the W-statistic. Fluxes ($F_{0.3-10}$) are unabsorbed; no epoch has source counts above $\sim$7 keV, so the 7--10 keV contribution is model extrapolation. Luminosities assume $D = 10^{+1.8}_{-1.5}$ Mpc (Maeda et al. 2023b): the first uncertainty is statistical, the second the distance range. At 2550.3 days the best-fit model has bremsstrahlung temperature $kT = 8.0^{+2.6}_{-1.7}$ keV and a Gaussian line at $E_{\rm line} = 2.957 \pm 0.031$ keV with equivalent width ${\rm EW} = 0.198^{+0.120}_{-0.094}$ keV. Uncertainties are $1\sigma$ unless noted.\label{tab:xray_fits}}
+\tablehead{
+\colhead{Phase} & \colhead{Exp.} & \colhead{Net} & \colhead{Model} & \colhead{$\Gamma$} &
+\colhead{$kT$\tablenotemark{a}} & \colhead{$N_{\rm H,int}$\tablenotemark{b}} & \colhead{$W$/dof} & \colhead{$F_{0.3-10}$} &
+\colhead{$L_{0.3-10}$} \\
+\colhead{(days)} & \colhead{(ks)} & \colhead{counts} & \colhead{} & \colhead{} &
+\colhead{(keV)} & \colhead{($10^{21}$ cm$^{-2}$)} & \colhead{} &
+\colhead{($10^{-13}$ erg s$^{-1}$ cm$^{-2}$)} & \colhead{($10^{39}$ erg s$^{-1}$)}
+}
+\startdata
+12.7 & 10.0 & 232 & \texttt{powerlaw} & $0.17 \pm 0.13$ & $8.1^{+6.4}_{-2.8}$ & $<2.6$ & 31.6/13 & $8.69^{+0.83}_{-1.03}$ & $10.4^{+1.0}_{-1.2}\,^{+4.1}_{-2.9}$ \\
+1868.7 & 19.6 & 107 & \texttt{powerlaw} & $1.36 \pm 0.21$ & $26^{+38}_{-17}$\tablenotemark{c} & $<5.1$ & 1.0/5 & $1.40^{+0.16}_{-0.17}$ & $1.68^{+0.19}_{-0.20}\,^{+0.66}_{-0.47}$ \\
+2550.3 & 36.5 & 503 & \texttt{bremss} + \texttt{gauss}\tablenotemark{d} & \nodata & $4.1^{+1.3}_{-0.8}$ & $<4.1$ & 24.7/26 & $3.07^{+0.13}_{-0.25}$ & $3.68^{+0.16}_{-0.30}\,^{+1.44}_{-1.02}$ \\
+\enddata
+\tablenotetext{a}{From an absorbed \texttt{apec} fit (solar abundance) with the intrinsic column free above the Galactic value, following \citet{Bostroem2020}, at every epoch regardless of the adopted model. At 12.7 days this fit requires $N_{\rm H,int} = (2.3 \pm 0.4)\times10^{22}$ cm$^{-2}$, above the limit from the adopted model.}
+\tablenotetext{b}{90\% upper limit on intrinsic absorption (\texttt{ztbabs} at the host redshift, in addition to the Galactic column), from the adopted continuum model of each epoch.}
+\tablenotetext{c}{Upper bound set by the \texttt{apec} model maximum (64 keV).}
+\tablenotetext{d}{Gaussian width at its lower bound, the ACIS resolution floor ($\sigma = 0.055$ keV; $1\sigma$ upper limit
+0.070 keV). The line improves the fit by $\Delta W = 9.5$ over bremsstrahlung
+alone, but a parametric-bootstrap test gives $p = 0.039$ ($\approx2.1\sigma$),
+so it is not a significant detection.}
+\end{deluxetable*}

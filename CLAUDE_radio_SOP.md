@@ -12,6 +12,8 @@ directly themselves. Editing/creating/regenerating files, running analysis, and
 staging (`git add`) are all fine — just never create the commit itself. If in doubt,
 stop short of committing and say so rather than asking for one-time confirmation.
 
+**Branches: the user ALWAYS manually performs every commit and every merge, on any branch** (including `git merge`, `git rebase`, `git cherry-pick`, `git pull` that merges, and `git push`). Active work happens on the `paper1` branch, not `main`. Don't switch or create branches unless the user asks.
+
 Data lives under `data/` (not a dedicated `data/Radio/` subdirectory the way Chandra
 data does — see inventory below). Host galaxy NGC 1068, z = 0.003793 (see
 [[project_sn2018ivc]] memory) — same redshift/distance context as the X-ray work.

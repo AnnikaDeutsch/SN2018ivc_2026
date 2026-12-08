@@ -1,0 +1,48 @@
+18 free params, 63 points, nlive=1000, sample=rslice, dlogz=0.1
+iter 2000: logz -25759.57  dlogz_remaining 25529.31  ncall 7627  (0.8 min)
+iter 4000: logz -443.28  dlogz_remaining 206.45  ncall 92240  (6.0 min)
+iter 6000: logz -362.36  dlogz_remaining 154.71  ncall 323247  (18.1 min)
+iter 8000: logz -293.05  dlogz_remaining 114.93  ncall 553871  (25.3 min)
+iter 10000: logz -249.05  dlogz_remaining 70.35  ncall 785115  (31.8 min)
+iter 12000: logz -221.95  dlogz_remaining 51.24  ncall 1017187  (38.4 min)
+iter 14000: logz -202.21  dlogz_remaining 41.09  ncall 1251215  (45.3 min)
+iter 16000: logz -187.79  dlogz_remaining 34.19  ncall 1483843  (52.0 min)
+iter 18000: logz -176.96  dlogz_remaining 30.31  ncall 1718018  (58.8 min)
+iter 20000: logz -168.76  dlogz_remaining 30.28  ncall 1951539  (65.9 min)
+iter 22000: logz -161.18  dlogz_remaining 32.39  ncall 2184134  (73.2 min)
+iter 24000: logz -153.10  dlogz_remaining 24.00  ncall 2416652  (80.5 min)
+iter 26000: logz -147.24  dlogz_remaining 23.80  ncall 2650696  (87.4 min)
+iter 28000: logz -141.75  dlogz_remaining 16.31  ncall 2882448  (93.8 min)
+iter 30000: logz -137.11  dlogz_remaining 14.82  ncall 3115369  (100.3 min)
+iter 32000: logz -134.04  dlogz_remaining 9.75  ncall 3347612  (106.7 min)
+iter 34000: logz -131.98  dlogz_remaining 7.34  ncall 3581926  (113.1 min)
+iter 36000: logz -130.77  dlogz_remaining 5.14  ncall 3820398  (120.1 min)
+iter 38000: logz -130.05  dlogz_remaining 2.93  ncall 4059028  (127.1 min)
+iter 40000: logz -129.68  dlogz_remaining 1.44  ncall 4292666  (133.8 min)
+iter 42000: logz -129.51  dlogz_remaining 0.31  ncall 4523406  (140.3 min)
+dynesty done in 146.5 min: niter 43877, ncall 4738061
+log Z = -129.44 +/- 0.16
+posterior: 43877 equal-weight samples, Kish n_eff 9589
+MAX-L chi2 (with 25% frac err) = 48.7, chi2/dof = 1.08
+      chi2 (stat errors only)       = 273.0, chi2/dof = 6.07
+comparison: emcee run step2d_spectral_spline_f0.25_epsbmax0_long
+  param                         dynesty median [16, 84]   emcee median [16, 84]
+  log_rho_0              -20.139 [ -23.448,  -15.868]     -18.513 [ -22.800,  -13.925]
+  log_rho_1              -15.778 [ -16.196,  -15.330]     -15.651 [ -16.035,  -15.239]
+  log_rho_2              -16.659 [ -17.004,  -16.270]     -16.591 [ -16.938,  -16.220]
+  log_rho_3              -18.369 [ -18.785,  -17.845]     -18.324 [ -18.726,  -17.896]
+  log_rho_4              -20.471 [ -20.833,  -20.057]     -20.456 [ -20.823,  -20.036]
+  log_rho_5              -20.822 [ -21.194,  -20.383]     -20.802 [ -21.176,  -20.390]
+  log_rho_6              -21.541 [ -21.918,  -21.062]     -21.509 [ -21.915,  -21.059]
+  log_rho_7              -18.524 [ -20.785,  -14.866]     -17.741 [ -20.684,  -13.927]
+  delta_sn                 2.350 [   1.975,    2.546]       2.350 [   1.962,    2.532]
+  nn_sn                   47.859 [  18.594,   79.912]      49.928 [  19.921,   84.207]
+  eff                      0.587 [   0.211,    0.880]       0.480 [   0.159,    0.826]
+  logepsb                 -1.132 [  -2.008,   -0.383]      -0.897 [  -1.746,   -0.265]
+  p                        2.215 [   2.077,    2.377]       2.233 [   2.079,    2.447]
+  log_nu_c_scale          -1.711 [  -2.540,   -0.914]      -1.637 [  -2.444,   -0.673]
+  ssa_alpha_thick          1.560 [   0.662,    2.235]       1.207 [   0.462,    1.982]
+  log10_ssa_smoothing      0.749 [   0.027,    1.253]      -0.128 [  -0.424,    0.872]
+  log_tau_ff               2.325 [   1.912,    2.506]       2.076 [   1.229,    2.440]
+  ff_time_index            1.145 [   0.863,    1.271]       1.040 [   0.500,    1.255]
+saved /Users/adeutsch/SN2018ivc_2026/csm_modeling/diagnostics/step2d_dynesty_f0.25_epsbmax0_nlive1000_{lightcurve,seds,density,corner}.png, .json, _chain.npy, .save

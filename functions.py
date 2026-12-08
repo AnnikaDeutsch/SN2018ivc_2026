@@ -24,8 +24,9 @@ from scipy.optimize import least_squares, curve_fit
 from scipy.stats import f
 from astropy.table import Table, vstack
 import pandas as pd
-import lmfit
 from matplotlib import rcParams
+from matplotlib.transforms import blended_transform_factory
+from scipy.interpolate import PchipInterpolator
 from matplotlib.colors import LinearSegmentedColormap
 import yaml
 from matplotlib.colors import to_hex
@@ -93,6 +94,129 @@ def set_plot_style(scale=1.0):
         "xtick.top": True,
         "ytick.right": True,
     })
+
+
+#---------------Multifrequency radio light curves (CLAUDE_plotting.md)---------------#
+# Canonical radio bands [GHz], low to high. Every multifrequency light curve groups
+# points into these bands and offsets each band by a factor of 3 (see band_offsets).
+RADIO_BANDS = {
+    "L": (1.0, 2.0),
+    "S": (2.0, 4.0),
+    "C": (4.0, 8.0),
+    "X": (8.0, 12.0),
+    "Ku": (12.0, 18.0),
+    "K": (18.0, 26.5),
+    "Ka": (26.5, 40.0),
+    "Q": (40.0, 50.0),
+    "ALMA B3": (84.0, 116.0),
+    "ALMA B6": (211.0, 275.0),
+}
+BAND_OFFSET_FACTOR = 3
+
+
+def radio_band(freq_ghz):
+    """Canonical band name (RADIO_BANDS) for a frequency in GHz, or None if in no band."""
+    for name, (lo, hi) in RADIO_BANDS.items():
+        if lo <= freq_ghz < hi:
+            return name
+    return None
+
+
+def band_offsets(bands):
+    """Offset exponent k for each band present in a figure.
+
+    Numbered consecutively over the bands actually plotted (not fixed per band
+    across figures): the highest-frequency band gets k=0 (x1) and each lower band
+    gets k+1, so the lowest frequency sits at the top. Multiply that band's data,
+    model curves and credible bands by BAND_OFFSET_FACTOR**k.
+    """
+    order = sorted(set(bands), key=lambda b: RADIO_BANDS[b][0], reverse=True)
+    return {b: k for k, b in enumerate(order)}
+
+
+def offset_label(k):
+    """Text suffix for an offset exponent, e.g. r'$\\times 3^{4}$' (empty for k=0)."""
+    # \mathregular keeps the factor in the figure's Times font instead of mathtext's.
+    return "" if k == 0 else rf"$\mathregular{{\times\,{BAND_OFFSET_FACTOR}^{{{k}}}}}$"
+
+
+def offset_ylabel(unit="mJy"):
+    return rf"Flux Density $\mathregular{{\times\,{BAND_OFFSET_FACTOR}^{{k}}}}$ [{unit}]"
+
+
+def plot_band_lightcurve(ax, band_data, color, scale=1.0, t_range=None, data_range=None,
+                         label=None, n_smooth=300, edge_factor=0.7, **errorbar_kwargs):
+    """Data points plus a PCHIP interpolating curve (log-log) for one band.
+
+    band_data: DataFrame with phase, flux, flux_err. scale: offset multiplier.
+    The interpolant is built from ALL of band_data, but the curve is drawn only inside
+    t_range=(tmin, tmax) and the points only inside data_range (defaults to t_range),
+    so a zoomed figure can show the curve entering from earlier, undrawn data. PCHIP (not a cubic spline): the data are
+    sparse and unevenly spaced, and a cubic spline overshoots across the gaps.
+    Returns (t, flux) of the right-most drawn curve/data point, for label placement.
+    """
+    d = (band_data[["phase", "flux", "flux_err"]]
+         .replace([np.inf, -np.inf], np.nan).dropna())
+    d = d[(d["phase"] > 0) & (d["flux"] > 0) & (d["flux_err"] >= 0)]
+    if len(d) == 0:
+        return None
+    lo, hi = t_range if t_range is not None else (d["phase"].min(), d["phase"].max())
+
+    dlo, dhi = data_range if data_range is not None else (lo, hi)
+    shown = d[(d["phase"] >= dlo) & (d["phase"] <= dhi)]
+    rgb = colors.to_rgb(color)
+    kw = dict(fmt="o", ms=9, capsize=3, elinewidth=1.5, linestyle="none", alpha=0.85, zorder=3)
+    kw.update(errorbar_kwargs)
+    if len(shown):
+        ax.errorbar(shown["phase"], shown["flux"] * scale, yerr=shown["flux_err"] * scale,
+                    color=color, markeredgecolor=tuple(edge_factor * c for c in rgb),
+                    label=label, **kw)
+    end = (shown["phase"].iloc[-1], shown["flux"].iloc[-1] * scale) if len(shown) else None
+
+    # PCHIP needs unique x: average repeated phases.
+    u = d.groupby("phase", as_index=False).agg(flux=("flux", "mean")).sort_values("phase")
+    if len(u) >= 2:
+        lp = np.log10(u["phase"].to_numpy())
+        pchip = PchipInterpolator(lp, np.log10(u["flux"].to_numpy()))
+        a, b = max(lp.min(), np.log10(lo)), min(lp.max(), np.log10(hi))
+        if b > a:
+            t = np.logspace(a, b, n_smooth)
+            f = 10 ** pchip(np.log10(t)) * scale
+            ax.plot(t, f, color=color, alpha=0.85, linewidth=1.8, zorder=2)
+            if end is None or t[-1] >= end[0]:
+                end = (t[-1], f[-1])
+    return end
+
+
+def label_bands_right(ax, entries, min_sep_dex=None, fontsize=12, pad=0.015):
+    """Band labels as plain text just outside the right axis, at each band's curve end.
+
+    entries: list of (y, text, color, k), y in data units (already offset), k the
+    band's offset exponent. Call after the y-limits are final. Labels stack in
+    offset order (highest k on top, matching the curves' ordering) and are nudged
+    apart in log space so they never overlap; min_sep_dex defaults to ~one text
+    line at the current axis height.
+    """
+    if not entries:
+        return
+    y0, y1 = np.log10(ax.get_ylim())
+    if min_sep_dex is None:
+        height_pt = ax.get_window_extent().height * 72 / ax.figure.dpi
+        min_sep_dex = 1.15 * fontsize / height_pt * (y1 - y0)
+    entries = sorted(entries, key=lambda e: e[3])
+    ys = np.log10([e[0] for e in entries])
+    for i in range(1, len(ys)):
+        ys[i] = max(ys[i], ys[i - 1] + min_sep_dex)
+    overflow = ys[-1] - (y1 - 0.5 * min_sep_dex)
+    if overflow > 0:  # shift the stack down, then re-space from the top
+        ys -= overflow
+        for i in range(len(ys) - 2, -1, -1):
+            ys[i] = min(ys[i], ys[i + 1] - min_sep_dex)
+    trans = blended_transform_factory(ax.transAxes, ax.transData)
+    for (_, text, color, _k), y in zip(entries, ys):
+        ax.text(1 + pad, 10 ** y, text, transform=trans, ha="left", va="center",
+                fontsize=fontsize, color=tuple(0.8 * c for c in colors.to_rgb(color)),
+                clip_on=False)
 
 
 def get_viridis_hex(n):

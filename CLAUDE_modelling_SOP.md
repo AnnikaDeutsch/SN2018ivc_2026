@@ -14,6 +14,8 @@ directly themselves. Editing/creating/regenerating files, running analysis, and
 staging (`git add`) are all fine — just never create the commit itself. If in doubt,
 stop short of committing and say so rather than asking for one-time confirmation.
 
+**Branches: the user ALWAYS manually performs every commit and every merge, on any branch** (including `git merge`, `git rebase`, `git cherry-pick`, `git pull` that merges, and `git push`). Active work happens on the `paper1` branch, not `main`. Don't switch or create branches unless the user asks.
+
 Host galaxy NGC 1068, z = 0.003793 (see [[project_sn2018ivc]] memory) — same
 redshift/distance context as the radio and X-ray work.
 
@@ -43,6 +45,12 @@ excess beyond that. 88% of the chi2 comes from t > 500 d.
 4. Then decide on nested sampling.
 
 Free-free absorption is on hold (user, 2026-10-06).
+
+**Update 2026-10-14:** superseded by Step 2d. redback-csm is updated to v0.2, which has
+bug fixes plus cooling, smooth SSA and FFA. The static spline with these options gives
+chi2/dof 4.9 (stat errors) / 0.93 (with a 25% frac. error), reproducing N. Sarin's fit.
+Next candidates: Nikhil's two-component aspherical model, a free error term, and longer
+chains.
 
 ## Environments
 
@@ -464,6 +472,152 @@ eps_e = eps_b = 0.1, p = 2.1, `delta_sn` U(0, 2.9), `nn_sn` U(6, 100).
   - Compare the nearly simultaneous 1024.4 d / 92.1 GHz point: 1.128 ± 0.069 mJy (6.1%).
   - Together they contribute ~850 of the total chi2 of 1487. Without them, chi2/dof would be ~12.
   - Provenance isn't documented in `CLAUDE_radio_SOP.md`. Check before adding an error floor.
+
+### Step 2d — static spline + new spectral physics (`static_spline_csm_bpl_radio`), done 2026-10-14
+
+Follows N. Sarin's 2026-10 reply: he reproduced Step 2c's chi2/dof ~11 and traced it to the
+sharp SSA-only spectrum. redback-csm updated to main `9035d0f` (v0.2), which fixes:
+- the repeated-phase bug (per-point frequency arrays returned one flux per phase);
+- the `generic_*` radio post-processing, which overestimated late flux (x3.5 at 1000 d,
+  x16 at 2600 d) and so biased the Step 2b/2c late densities low.
+
+**All Step 2–2c fits predate these fixes.** He recommends static CSM, not the homologous
+`generic_*` models.
+- **Rebuilding the Fortran (2026-10-14):** `setup_fortran.sh` fails on this machine. Use
+  `SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk python -m numpy.f2py -c --backend meson ...`
+  from `redback_csm/`. Local np.trapz edits were stashed (superseded upstream).
+- **Script:** `csm_modeling/step2d_spectral_spline_fit.py`: 48 seeded least-squares starts,
+  then emcee (64 walkers x 10k steps).
+  - One model call per evaluation (~3 ms) with a per-point frequency array.
+  - Nodes at log r = 14.0–18.0 (8 nodes).
+  - Fixed: mej 3, esn 1.2, z, eps_e = 0.1, `cooling=True`, FFA reference 1 GHz / 100 d.
+  - Free (18): 8 nodes, delta_sn, nn_sn, eff, logepsb, p, log_nu_c_scale,
+    ssa_alpha_thick, ssa_smoothing (log), log_tau_ff, ff_time_index.
+  - Errors: sigma^2 = err^2 + (0.25 F)^2 (Nikhil's 25%).
+- **Outputs:** `diagnostics/step2d_spectral_spline_f0.25_epsbmax{0,-0.5229}{.log,.json,_chain.npy,_lightcurve,_seds,_density,_corner.png}`.
+  The `-0.5229` run caps eps_B <= 0.3.
+- **Result:** chi2/dof = 0.93 with the 25% term. With stat errors only it is **4.9**
+  (Step 2c: 11.1). The multistart is very reproducible (best 10 starts within 0.93–0.94).
+  - **Capping eps_B at 0.3 changes nothing** (delta chi2 = 0.2). eps_B trades off against
+    log_nu_c_scale, as Nikhil warned.
+  - Medians [16, 84] for the eps_B <= 1 run:
+    - p = 2.27 [2.10, 2.52];
+    - log eps_B = -0.88 [-1.67, -0.27];
+    - log_nu_c_scale = -1.5 [-2.4, -0.5];
+    - ssa_alpha_thick = 1.2 [0.5, 1.9]; the best fit is 0.1, i.e. a very broad turnover;
+    - log_tau_ff = 2.1 [1.3, 2.4];
+    - ff_time_index = 1.0 [0.5, 1.2]: FFA decays much more slowly than a steady wind's t^-3.
+  - **Density profile matches Nikhil's figure:**
+    - ~1e-5 Msun/yr-equivalent wind from ~4e14 to 5e15 cm;
+    - a steep drop to ~1e-6-equivalent by ~2e16 cm;
+    - flat (rho ~ 1e-21) out to ~7e16 cm, then flattening near 1e-22 by 3e17 cm.
+  - The innermost (1e14 cm) and outermost (1e18 cm) nodes are unconstrained.
+- **Caveats:**
+  - **The chains are not converged:** autocorrelation ~800–1000 steps, so only ~10 tau.
+    Treat the intervals as indicative only, like Nikhil's "short emcee run".
+  - eff's best fit sits at the 0.01 prior edge, but its posterior is broad; radio doesn't
+    constrain it.
+- **Remaining misfits (same points Nikhil named):**
+  - mm at 199–214 d (100/92/250 GHz): the model is ~0.35x the data.
+  - 41 GHz at 264 d: the model is 1.6x too bright.
+  - 22–33 GHz at 1369 d and 2162 d: the model is ~0.55–0.6x the data. The SEDs there are
+    flatter or curved, unlike the model.
+  - 3 GHz at 2155 d: the model is 1.6x too bright.
+- **Prediction:** 10–40 GHz at ~3–10 mJy between ~20 and 100 d (broad band). This is
+  untested; check for early cm data or limits.
+- **Long chain (2026-10-15):** 64 walkers x 50k steps (stretch move), restarted from the 10k
+  posterior with `--init-from`. Outputs: `diagnostics/step2d_spectral_spline_f0.25_epsbmax0_long*`.
+  It took 188 min, ~100 of them a stall at 10–15k (machine likely asleep).
+  - **Still not formally converged.** The tau estimate kept growing with chain length (529 at
+    5k, 984 at 10k, 1800 at 20k, 3517 at 50k), so the chain is only ~14 tau_max long.
+  - tau is ~2000–2800 for every parameter, not just a few unconstrained ones. The
+    stretch move is simply slow in this 18-D, curved posterior.
+  - **The posterior summaries are nevertheless stable:**
+    - medians moved <= 0.18 sigma between the 10–30k and 30–50k halves;
+    - all medians and 68% ranges agree with the 10k run to within ~0.1 (e.g. p = 2.23
+      [2.08, 2.45], log eps_B = -0.90 [-1.75, -0.27], log_tau_ff = 2.08 [1.23, 2.44]).
+  - DE moves (`--moves de`) were tried and are worse: 2% acceptance.
+  - **Recommendation: switch to nested sampling (dynesty)** for converged posteriors. It
+    also gives an evidence to compare against the two-component model.
+  - `_long_rawchain.npy` (460 MB, unthinned checkpoint) was deleted 2026-10-15; the
+    thinned posterior is in `_long_chain.npy`.
+- **Nested sampling (2026-10-16), the reference posterior for Step 2d:**
+  - Script: `csm_modeling/step2d_spectral_spline_dynesty.py`. Setup, priors and the fixed
+    25% error are identical to the emcee runs; the likelihood includes its normalisation.
+  - Run: nlive 1000, rslice, dlogz 0.1. It took 146.5 min and 4.7M calls, under
+    `caffeinate -i` plus `pmset disablesleep`.
+  - Outputs: `diagnostics/step2d_dynesty_f0.25_epsbmax0_nlive1000{.log,.json,_chain.npy,.save,_lightcurve,_seds,_density,_corner.png}`.
+  - **log Z = -129.44 +/- 0.16**, Kish n_eff = 9589.
+  - **Posterior agrees with the 50k emcee run** for every density node, delta_sn, nn_sn,
+    p and the cooling/FFA parameters. Medians [16, 84]:
+    - p = 2.22 [2.08, 2.38];
+    - log eps_B = -1.13 [-2.01, -0.38];
+    - log_nu_c_scale = -1.71 [-2.54, -0.91];
+    - log_tau_ff = 2.33 [1.91, 2.51];
+    - ff_time_index = 1.15 [0.86, 1.27].
+  - **Exception:** the SSA shape parameters, which emcee had not explored. Both are
+    essentially unconstrained and pile toward the sharp/steep end of their priors:
+    - ssa_alpha_thick = 1.56 [0.66, 2.24];
+    - log10 ssa_smoothing = 0.75 [0.03, 1.25].
+
+    With FFA setting the low-frequency turnover, the data don't need a broadened SSA
+    peak.
+  - Strong degeneracies: log_tau_ff vs ff_time_index (a near-linear ridge), and log eps_B
+    vs log_nu_c_scale (as Nikhil warned).
+  - **Secondary mode, 1.4% of the posterior mass:** p ~ 3.3, log eps_B ~ -3.7,
+    log_nu_c_scale ~ +2, delta_sn ~ 0.4. It's the same solution the 50-live-point test
+    got stuck in. Negligible weight.
+  - Max-likelihood sample: chi2 = 48.7 (25% err), 273 (stat), versus 41.8 / 220 from the
+    optimizer. That's delta lnL ~ 3.5. Nested sampling's highest sample normally sits a
+    few lnL below the true peak in 18-D; it isn't a different mode. **Quote best-fit chi2
+    from the optimizer and posteriors from dynesty.**
+
+#### Predicted CSM column vs. X-ray absorption limits (2026-10-25, preliminary)
+
+Script: `csm_modeling/step2d_csm_column.py` (18ivc_csm env).
+- Inputs: 500 draws from the dynesty posterior plus the max-L sample.
+- R_sh(t): from the same redback-csm core call as the light-curve model.
+- ρ(r): the same PCHIP log-log node interpolation.
+- Column: N_H,eq = (X☉/m_p)∫ρ dr with X☉ = 0.70. This is the X-ray-equivalent column for
+  solar metal mass fraction, whatever the H/He split.
+- Outputs: `diagnostics/step2d_csm_column_{timeseries,epochs}.csv`.
+- Figure: `figure_notebooks/csm_column_density_xray_limits.ipynb` →
+  `figures/csm_column_density_xray_limits.{png,pdf}`.
+- The X-ray limits come from `CLAUDE_xray_SOP.md`, "Intrinsic N_H upper limits".
+
+**Gotcha: don't integrate out to log r_outer = 18.** The shock only reaches R_max =
+R_sh(2668 d) = 2.76e17 cm. The log r = 18 node is prior-dominated: posterior −18.5
+[−20.8, −14.9], max-L −13.5. Integrating to r_outer gave columns of 10²⁰–10²⁷ cm⁻² at
+every epoch (best fit 6e26), which reflects the prior, not the data. The script reports
+two columns instead:
+- **N_con:** R_sh(t) → R_max, the radio-constrained part (a lower limit).
+- **N_wind:** N_con plus an r⁻² wind continuation from ρ(R_max), i.e. adding
+  ρ(R_max)·R_max·X☉/m_p.
+
+| Epoch | R_sh [cm] (median) | N_wind median [16, 84] (cm⁻²) | X-ray 90% UL angr / wilm | Draws below wilm UL |
+|---|---|---|---|---|
+| 12.7 d | 1.5e15 | 6.7e21 [3.0e21, 1.6e22] | 2.6e21 / 3.5e21 | 23% |
+| 1869 d | 2.0e17 | 4.3e19 [1.8e19, 1.4e20] | 5.1e21 / 7.4e21 | 98% |
+| 2550 d | 2.6e17 | 3.4e19 [1.5e19, 1.1e20] | 4.1e21 / 6.0e21 | 98% |
+
+(At 12.7 d, N_con ≈ N_wind: the column is set by the dense CSM just outside the shock,
+N ≈ ρ(R_sh)·R_sh·X☉/m_p.)
+
+**Interpretation:**
+- **Late epochs:** the radio CSM is about 100× below the X-ray limits. They are consistent,
+  but the X-ray limits are not constraining there.
+- **12.7 d: mild tension.** 77% of draws exceed the wilm limit, and the median sits about
+  2× above it. The likely reason is that the X-ray limit only counts gas that isn't fully
+  ionized, while the model gives the total column. Dense CSM at about 1.5e15 cm at 2 weeks
+  is plausibly photoionized by the shock or SN radiation. Other possibilities: asymmetric
+  CSM; the inner nodes (constrained by the 4–20 d radio data and partly by FFA, whose
+  log_tau_ff is a separate free parameter not tied to ρ) running high; or a 20306 continuum
+  other than a power law.
+- The X-ray limits could be added to the radio likelihood as a prior on the column. Only
+  worthwhile if the ionization question is settled first.
+- Next (user, 2026-10-25): use these N_H limits and the plasma temperatures to estimate
+  the neutrino luminosity, with implementation to be discussed first. redback-csm may also
+  provide its own X-ray density constraints for this figure later.
 
 ## Step 3 — Baseline X-ray-only fit: `wind_bpl_xray`, not started
 

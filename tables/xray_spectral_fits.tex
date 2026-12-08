@@ -1,0 +1,28 @@
+\begin{deluxetable*}{lccccccccccc}
+\tabletypesize{\scriptsize}
+\tablewidth{0pt}
+\tablecaption{Chandra spectral fits\label{tab:xray_fits}}
+\tablehead{
+\colhead{ObsID} & \colhead{Phase} & \colhead{Exp.} & \colhead{Net} & \colhead{Model} & \colhead{$\Gamma$} &
+\colhead{$kT$} & \colhead{$E_{\rm line}$} & \colhead{EW} & \colhead{$W$/dof} & \colhead{$F_{0.3-10}$} &
+\colhead{$L_{0.3-10}$} \\
+\colhead{} & \colhead{(d)} & \colhead{(ks)} & \colhead{counts} & \colhead{} & \colhead{} &
+\colhead{(keV)} & \colhead{(keV)} & \colhead{(keV)} & \colhead{} &
+\colhead{($10^{-13}$ cgs)} & \colhead{($10^{39}$ erg s$^{-1}$)}
+}
+\startdata
+20306 & 12.7 & 10.0 & 232 & PL & $0.17 \pm 0.13$ & \nodata & \nodata & \nodata & 31.6/13 & $8.69^{+0.83}_{-1.03}$ & $10.37^{+0.99}_{-1.23}\,^{+4.07}_{-2.88}$ \\
+29071+29072 & 1868.7 & 19.6 & 107 & PL & $1.36 \pm 0.21$ & \nodata & \nodata & \nodata & 1.0/5 & $1.40^{+0.16}_{-0.17}$ & $1.68^{+0.19}_{-0.20}\,^{+0.66}_{-0.47}$ \\
+31211+31996 & 2550.3 & 36.5 & 503 & Br+G\tablenotemark{a} & \nodata & $8.0^{+2.6}_{-1.7}$ & $2.957 \pm 0.031$ & $0.198^{+0.120}_{-0.094}$ & 24.7/26 & $3.07^{+0.13}_{-0.25}$ & $3.68^{+0.16}_{-0.30}\,^{+1.44}_{-1.02}$ \\
+\enddata
+\tablecomments{Models: PL = power law; Br+G = thermal bremsstrahlung plus a Gaussian line. All models include Galactic absorption (\texttt{TBabs}) frozen at $N_{\rm H} = 2.6\times10^{20}$ cm$^{-2}$.
+Spectra grouped to 15 counts per bin and fit over 0.3--10 keV with the W-statistic (background modeled, not
+subtracted). 29071+29072 and 31211+31996 are merged spectra. Fluxes ($F_{0.3-10}$, in erg s$^{-1}$ cm$^{-2}$) are unabsorbed; no epoch has source counts above
+$\sim$7 keV, so the 7--10 keV contribution is model extrapolation. Luminosities assume $D = 10^{+1.8}_{-1.5}$ Mpc
+(Maeda et al. 2023b): the first uncertainty is statistical, the second the distance range. Uncertainties are $1\sigma$.
+Phases are relative to MJD 58445.0.}
+\tablenotetext{a}{Gaussian width at its lower bound, the ACIS resolution floor ($\sigma = 0.055$ keV; $1\sigma$ upper limit
+0.070 keV). The line improves the fit by $\Delta W = 9.5$ over bremsstrahlung
+alone, but a parametric-bootstrap test (1000 simulations) gives $p = 0.039$ ($\approx2.1\sigma$),
+so it is not a significant detection.}
+\end{deluxetable*}

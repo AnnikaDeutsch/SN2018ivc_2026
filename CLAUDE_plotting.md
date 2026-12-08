@@ -9,6 +9,8 @@ directly themselves. Editing/creating/regenerating files, running analysis, and
 staging (`git add`) are all fine — just never create the commit itself. If in doubt,
 stop short of committing and say so rather than asking for one-time confirmation.
 
+**Branches: the user ALWAYS manually performs every commit and every merge, on any branch** (including `git merge`, `git rebase`, `git cherry-pick`, `git pull` that merges, and `git push`). Active work happens on the `paper1` branch, not `main`. Don't switch or create branches unless the user asks.
+
 # Project Context & Guidelines
 
 ## Communication
@@ -271,6 +273,54 @@ If a future observation falls outside 1–250 GHz, widen the norm bounds and not
 change here — then regenerate other light-curve figures that share this mapping,
 since widening the norm shifts every color slightly. Prefer widening the norm over
 clamping an out-of-range point to an edge color.
+
+### Multifrequency radio light curves: canonical bands + x3 offsets (2026-10-15)
+
+**Every light curve with more than one radio band** (data-only or with model curves,
+including the `csm_modeling/` diagnostics) groups points into the canonical bands and
+offsets each band by a factor of 3. Use the shared helpers in `functions.py`. Don't
+define a per-notebook `band_ranges` dict.
+
+- `functions.RADIO_BANDS`: canonical bands (L, S, C, X, Ku, K, Ka, Q, ALMA B3, ALMA B6;
+  GHz edges in the code). `functions.radio_band(freq_ghz)` maps a frequency to its band.
+- `functions.band_offsets(bands)` gives each band an exponent k, numbered
+  **consecutively over the bands present in that figure** (user decision, option b),
+  not fixed per band across figures:
+  - the highest-frequency band gets k = 0 (x1);
+  - each lower band gets k+1, so the lowest frequency sits at the top.
+
+  Multiply the data, error bars, model curves and credible bands by `3**k`.
+- **Labels:** right outside the axes, as `"<band> (<median GHz>) x3^k"` in the band's
+  color, via `functions.label_bands_right(ax, [(y_end, text, color, k), ...])`. Call it
+  after `tight_layout()` and the final y-limits. Labels stack in k order and are nudged
+  apart automatically.
+  - There's no legend; this follows the reference figure's in-panel plain-text convention.
+  - Factors use `\mathregular` so they render in Times (`functions.offset_label`).
+- Y label: `functions.offset_ylabel()` ("Flux Density x3^k [mJy]").
+- **Data-only figures:** `functions.plot_band_lightcurve(ax, band_df, color, scale=3**k,
+  t_range=...)` draws the points plus the PCHIP interpolant.
+  - The interpolant uses all of the band's data, so a zoomed `t_range` still shows the
+    curve coming in from earlier data.
+  - It returns the right-end point used to anchor the label.
+- **Model figures:** draw one model curve (and 68% band) per band at the band's median
+  observed frequency.
+  - Keep each data point's own-frequency turbo color.
+  - Draw the model dashed before the band's first data point, solid after.
+  - Draw the credible band only where the band has data.
+- Colors are unchanged: canonical turbo `LogNorm(1, 250)` on the band's median
+  frequency (curves/labels) or on each point's frequency (data).
+- Gotcha: `import redback` turns on `text.usetex`. Scripts that import redback must set
+  `rcParams['text.usetex'] = False` after `functions.set_plot_style()`.
+
+Current users: `figure_notebooks/full_radio_lightcurve.ipynb`,
+`csm_modeling/step2d_spectral_spline_fit.py` (`plot_lightcurve`).
+
+**Exception (user decision, 2026-10-15): `figure_notebooks/late_time_lightcurve_zoom.ipynb`
+is plotted WITHOUT the x3 offsets** (legend instead of right-edge labels). It still uses
+`RADIO_BANDS` and `plot_band_lightcurve`. It runs 700-2800 d, with the curves built from
+all data. Its epoch markers (1365, 2156, 2474 d) are the epochs of `CLAUDE_radio_SOP.md`'s epoch
+table, not the `sed_epoch_grid` bin averages (1327, 2141, 2494 d). Don't add offsets back to this figure. Single-band
+comparison figures (e.g. `radio_lc_IIb_comparison_*`) are unaffected.
 
 ## Marker shape by data source (SED figures)
 

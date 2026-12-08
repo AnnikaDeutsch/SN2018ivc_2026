@@ -1,0 +1,34 @@
+\begin{deluxetable*}{llclccccc}
+\tablecaption{Single-epoch radio SED fits\label{tab:radio_sed}}
+\tablehead{
+\colhead{Epoch} & \colhead{Sessions} & \colhead{$N$} & \colhead{Kernel} & \colhead{$F_{\rm p}$} &
+\colhead{$\nu_{\rm p}$} & \colhead{$\chi^2$/dof} & \colhead{$p_{\rm boot}$} & \colhead{$p_{\rm boot}$} \\
+\colhead{(d)} & \colhead{(d)} & \colhead{} & \colhead{} & \colhead{(mJy)} & \colhead{(GHz)} & \colhead{} &
+\colhead{($1\to2$)} & \colhead{($2\to3$)}
+}
+\startdata
+1365\tablenotemark{a} & 1313--1369 & 7 & SSA & $7.2^{+1.7}_{-1.4}$ & $6.19^{+0.84}_{-0.74}$ & 1.02/3 & $<0.001$ & 0.95 \\
+ &  &  & SSA & $4.4^{+1.4}_{-1.1}$ & $19.1^{+2.9}_{-2.5}$ &  &  &  \\
+1715 & 1688--1758 & 7 & SSA & $8.09^{+0.71}_{-0.65}$ & $4.07^{+0.27}_{-0.25}$ & 4.52/3 & $<0.001$ & 0.10 \\
+ &  &  & SSA & $3.04^{+0.43}_{-0.38}$ & $17.6^{+2.0}_{-1.8}$ &  &  &  \\
+2156 & 2154--2162 & 6 & SSA & $12.15^{+1.05}_{-0.97}$ & $4.59^{+0.42}_{-0.38}$ & 0.87/2 & $<0.001$ & \nodata \\
+ &  &  & SSA & $6.06^{+0.91}_{-0.79}$ & $19.8^{+2.6}_{-2.3}$ &  &  &  \\
+2474 + 2549\tablenotemark{b} & 2471--2480, 2549 & 8 & SSA & $18.4^{+1.6}_{-1.4}$ & $3.61^{+0.28}_{-0.26}$ & 2.75/2 & $<0.001$ & \nodata \\
+ &  &  & SSA & $6.49^{+1.09}_{-0.93}$ & $12.5^{+1.5}_{-1.3}$ &  &  &  \\
+2664 & 2659--2668 & 8 & SSA & $19.9^{+1.7}_{-1.6}$ & $2.45^{+0.14}_{-0.13}$ & 6.87/4 & $<0.001$ & 0.12 \\
+ &  &  & SSA & $7.91^{+0.91}_{-0.82}$ & $11.60^{+0.99}_{-0.91}$ &  &  &  \\
+\enddata
+\tablecomments{Each epoch is fit with $n$ synchrotron self-absorbed components (Nayana et al. 2022 form;
+$\nu_{\rm p}$ is the frequency where $\tau = 1$) sharing a single electron index for all epochs,
+$p = 3.70^{+0.20}_{-0.19}$ (optically thin $\alpha = (p-1)/2 = 1.35$),
+fitted by minimizing the total $\chi^2$ over the five epochs ($\Delta\chi^2 = 1$ interval); the $F_{\rm p}$ and $\nu_{\rm p}$
+uncertainties are conditional on that $p$, and dof counts only the per-epoch parameters. The number of components is
+chosen by a parametric-bootstrap likelihood-ratio test (Protassov et al. 2002; 2000 simulations per test), adding a
+component only if $p_{\rm boot} < 0.0027$ ($3\sigma$); free-free absorbed kernels were also fitted and never improved
+$\chi^2$ by $\geq 4$. Uncertainties are $1\sigma$. Errors include a 10\% (VLA) and 5\%/10\% (ALMA Band 3/6) calibration
+term in quadrature. \nodata: a third component would leave dof $< 1$.}
+\tablenotetext{a}{Includes ALMA 100 and 250 GHz (1364 d).}
+\tablenotetext{b}{Joint fit of the 2474 d (2471--2480) and 2549 d sessions: $F_{\rm p}$ and $\nu_{\rm p}$ at 2474 d,
+evolving as $F_{\rm p} \propto t^{a}$, $\nu_{\rm p} \propto t^{b}$ (shared by both components) with $b \leq 0$;
+$a = 1.7 \pm 2.8$, $b = -1.1 \pm 3.6$ (unconstrained over the 75 d baseline).}
+\end{deluxetable*}

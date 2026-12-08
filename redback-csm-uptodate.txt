@@ -1,0 +1,8 @@
+conda activate 18ivc_csm
+cd ~/SN2018ivc_2026/redback-csm
+git pull --ff-only origin main
+# only if fortran/*.f90 changed:
+cd redback_csm && SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk \
+  python -m numpy.f2py -c --backend meson ../fortran/csm.pyf ../fortran/constants.f90 \
+  ../fortran/get_vals.f90 ../fortran/integration.f90 ../fortran/csm_runtime.f90 \
+  ../fortran/csm_transport.f90 ../fortran/csm.f90 -m csm

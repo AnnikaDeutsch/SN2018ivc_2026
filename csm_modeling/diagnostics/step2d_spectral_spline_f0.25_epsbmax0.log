@@ -1,0 +1,89 @@
+
+18 free params, 63 points, dof=45: ['log_rho_0', 'log_rho_1', 'log_rho_2', 'log_rho_3', 'log_rho_4', 'log_rho_5', 'log_rho_6', 'log_rho_7', 'delta_sn', 'nn_sn', 'eff', 'logepsb', 'p', 'log_nu_c_scale', 'ssa_alpha_thick', 'log10_ssa_smoothing', 'log_tau_ff', 'ff_time_index']
+start 1/48 seed=2 chi2/dof=0.94
+start 2/48 seed=0 chi2/dof=0.94
+start 3/48 seed=3 chi2/dof=0.95
+start 4/48 seed=1 chi2/dof=0.95
+start 5/48 seed=5 chi2/dof=0.94
+start 6/48 seed=4 chi2/dof=1.29
+start 7/48 seed=7 chi2/dof=1.38
+start 8/48 seed=6 chi2/dof=0.95
+start 9/48 seed=9 chi2/dof=1.32
+start 10/48 seed=8 chi2/dof=0.94
+start 11/48 seed=10 chi2/dof=1.30
+start 12/48 seed=12 chi2/dof=1.18
+start 13/48 seed=11 chi2/dof=0.94
+start 14/48 seed=14 chi2/dof=1.01
+start 15/48 seed=15 chi2/dof=1.30
+start 16/48 seed=13 chi2/dof=0.94
+start 17/48 seed=16 chi2/dof=0.93
+start 18/48 seed=18 chi2/dof=0.98
+start 19/48 seed=17 chi2/dof=0.98
+start 20/48 seed=19 chi2/dof=1.30
+start 21/48 seed=20 chi2/dof=0.97
+start 22/48 seed=22 chi2/dof=1.35
+start 23/48 seed=24 chi2/dof=0.96
+start 24/48 seed=23 chi2/dof=1.35
+start 25/48 seed=21 chi2/dof=1.11
+start 26/48 seed=27 chi2/dof=0.99
+start 27/48 seed=26 chi2/dof=2.17
+start 28/48 seed=25 chi2/dof=0.97
+start 29/48 seed=28 chi2/dof=1.24
+start 30/48 seed=29 chi2/dof=1.29
+start 31/48 seed=30 chi2/dof=1.35
+start 32/48 seed=32 chi2/dof=0.93
+start 33/48 seed=33 chi2/dof=1.00
+start 34/48 seed=35 chi2/dof=0.94
+start 35/48 seed=34 chi2/dof=1.31
+start 36/48 seed=31 chi2/dof=1.29
+start 37/48 seed=36 chi2/dof=1.30
+start 38/48 seed=38 chi2/dof=1.35
+start 39/48 seed=37 chi2/dof=0.97
+start 40/48 seed=40 chi2/dof=1.17
+start 41/48 seed=39 chi2/dof=0.93
+start 42/48 seed=41 chi2/dof=1.08
+start 43/48 seed=44 chi2/dof=0.97
+start 44/48 seed=42 chi2/dof=0.93
+start 45/48 seed=45 chi2/dof=1.13
+start 46/48 seed=43 chi2/dof=0.96
+start 47/48 seed=46 chi2/dof=0.93
+start 48/48 seed=47 chi2/dof=0.96
+multistart done in 1.3 min. best 10 chi2/dof: [0.93, 0.93, 0.93, 0.93, 0.93, 0.94, 0.94, 0.94, 0.94, 0.94]
+emcee done in 10.4 min, acceptance 0.13
+autocorr time: max 973, median 818 steps (chain 10000; want > 50x tau)
+BEST chi2 (with 25% frac err) = 41.8, chi2/dof = 0.93
+     chi2 (stat errors only)       = 220.3, chi2/dof = 4.90
+  log_rho_0            best  -17.899   median  -18.053  [ -22.529,  -14.095]
+  log_rho_1            best  -16.008   median  -15.618  [ -16.016,  -15.198]
+  log_rho_2            best  -16.935   median  -16.562  [ -16.952,  -16.182]
+  log_rho_3            best  -18.511   median  -18.300  [ -18.692,  -17.803]
+  log_rho_4            best  -20.832   median  -20.388  [ -20.807,  -19.989]
+  log_rho_5            best  -21.032   median  -20.744  [ -21.145,  -20.333]
+  log_rho_6            best  -21.872   median  -21.456  [ -21.898,  -20.993]
+  log_rho_7            best  -21.719   median  -18.136  [ -20.672,  -14.357]
+  delta_sn             best    2.474   median    2.382  [   2.103,    2.563]
+  nn_sn                best   45.870   median   49.813  [  22.697,   81.405]
+  eff                  best    0.015   median    0.445  [   0.140,    0.826]
+  logepsb              best   -0.001   median   -0.883  [  -1.673,   -0.271]
+  p                    best    2.359   median    2.266  [   2.101,    2.521]
+  log_nu_c_scale       best   -0.651   median   -1.472  [  -2.382,   -0.491]
+  ssa_alpha_thick      best    0.113   median    1.170  [   0.477,    1.879]
+  log10_ssa_smoothing  best   -0.175   median   -0.238  [  -0.441,    0.300]
+  log_tau_ff           best    2.442   median    2.059  [   1.307,    2.414]
+  ff_time_index        best    1.290   median    1.030  [   0.547,    1.239]
+Largest chi2 contributions (inflated errors):
+    198.6 d  100.0 GHz  data   0.336  model   0.110  ratio  0.33  chi2    6.4
+    213.5 d   92.1 GHz  data   0.322  model   0.135  ratio  0.42  chi2    4.4
+    263.5 d   41.0 GHz  data   0.249  model   0.394  ratio  1.58  chi2    3.6
+    198.6 d  250.0 GHz  data   0.120  model   0.047  ratio  0.39  chi2    3.5
+   2162.0 d   22.0 GHz  data   8.330  model   4.731  ratio  0.57  chi2    2.5
+   1369.2 d   22.0 GHz  data   7.055  model   3.863  ratio  0.55  chi2    2.5
+   2155.0 d    3.0 GHz  data   6.220  model   9.709  ratio  1.56  chi2    2.2
+   1369.1 d   33.0 GHz  data   4.480  model   2.795  ratio  0.62  chi2    1.9
+   2154.0 d   15.1 GHz  data   8.680  model   6.183  ratio  0.71  chi2    1.1
+   2664.0 d    1.5 GHz  data   9.940  model   6.901  ratio  0.69  chi2    1.1
+   1738.0 d    6.0 GHz  data   6.069  model   7.802  ratio  1.29  chi2    0.7
+   1364.4 d  250.0 GHz  data   0.286  model   0.370  ratio  1.29  chi2    0.7
+shock radius [cm]: 17 d 2.09e+15, 200 d 2.37e+16, 355 d 4.19e+16, 789 d 9.21e+16, 1365 d 1.57e+17, 2668 d 2.97e+17
+saved /Users/adeutsch/SN2018ivc_2026/csm_modeling/diagnostics/step2d_spectral_spline_f0.25_epsbmax0_{lightcurve,seds,density,corner}.png, .json, _chain.npy
+

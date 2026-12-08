@@ -11,6 +11,8 @@ directly themselves. Editing/creating/regenerating files, running analysis, and
 staging (`git add`) are all fine — just never create the commit itself. If in doubt,
 stop short of committing and say so rather than asking for one-time confirmation.
 
+**Branches: the user ALWAYS manually performs every commit and every merge, on any branch** (including `git merge`, `git rebase`, `git cherry-pick`, `git pull` that merges, and `git push`). Active work happens on the `paper1` branch, not `main`. Don't switch or create branches unless the user asks.
+
 Data lives under `data/Chandra/`. The `heasoft-6.36/` subdirectory there is the
 HEASoft software install, not data — ignore it for inventory purposes.
 
@@ -1235,6 +1237,12 @@ estimation and an eruptive/shell CSM model follow-up.
   softens over time. See Step 5.5 for full methodology, the environment
   gotcha found along the way (PyXspec's compiled module lives in the old
   `SN2018ivc` repo, not this one's), and the figure reference.
+- **Intrinsic N_H upper limits (two-absorber fits) — done 2026-10-16**, see the section of
+  that name at the end of this file. No intrinsic absorption detected; 90% limits
+  < 0.26 / < 0.51 / < 0.41 ×10²² cm⁻² (angr) at the three epochs.
+- **Softest-bin grouping bug (found 2026-10-16) — fixed 2026-10-25.** Step 5 fluxes/
+  luminosities, Step 5.5 hardness ratio and the paper parameter table were rerun on the
+  `*_grp15_0p3to10.pi` files; see "Redone 2026-10-25" at the end of this file.
 
 ## Imaging — 31211+31996 merged counts image (2026-10-02)
 
@@ -1276,3 +1284,220 @@ For the paper's Figure 1 (`figure_notebooks/radio_xray_images.ipynb` →
   `fits/gauss_significance_test_bremss.csv`. Against the observed ΔW = 9.50:
   p = 0.039 (39/1001), ≈ 2.1σ. **Not a significant detection.** Decision (user,
   2026-10-05): keep bremss+gauss in the table, footnote the ~2σ significance.
+
+## Intrinsic N_H upper limits — two-absorber fits (2026-10-16)
+
+Motivation (user): constrain the column in front of the X-ray-emitting region at every
+epoch, for the radio CSM modeling and for interpreting the NGC 1068 IceCube neutrinos as
+possibly coming from SN 2018ivc. Every adopted fit so far had N_H frozen at Galactic, which
+measures nothing about the intrinsic column.
+
+**Model:** `TBabs(Galactic, frozen 0.026) * zTBabs(intrinsic, z = 0.003793, nH free, >= 0) *
+continuum`. Splitting the absorption this way keeps the intrinsic column from trading
+against the Galactic floor. The 2026-09-03 free-N_H fits freed the single TBabs, which let
+N_H drop below Galactic. Each epoch was fit with its adopted continuum plus one alternative.
+Intrinsic nH is multistarted over {0, 0.05, 0.3, 1, 3, 10}×10²² cm⁻². The 90% interval is
+XSPEC `error` at Δstat = 2.706, with the other free parameters profiled. It is checked
+against a Δstat-vs-nH profile (nH frozen on a 47-point grid, everything else refit), and
+every limit agrees with its profile. The fits were run with both abundance tables: `angr`
+(XSPEC default, used by every other fit in this repo) and `wilm` (the table TBabs is
+designed for; lower metal abundances give a larger N_H for the same absorption).
+
+Script: `data/Chandra/spectral_fitting/xray_intrinsic_nh_pyxspec.py` (PyXspec env, Step 5.5).
+Outputs: `fits/xray_intrinsic_nh_pyxspec.{csv,log}` and `fits/xray_intrinsic_nh_profiles.csv`.
+
+**Bug found: every PyXspec fit so far dropped the softest bin.** The `*_grp15.pi` files
+were grouped by grppha from channel 1, so the first group spans 0.007 keV to 1.0 keV
+(20306), 1.3 keV (29071+29072) or 1.04 keV (31211+31996). XSPEC's `ignore **-0.3` throws
+that whole group away (14/15, 6/7 and 30/31 groups noticed). This is the actual cause of the
+"grouping" differences from Sherpa noted in Step 5 and the paper-table section (for
+example 20306 Γ = 0.07 in PyXspec vs. 0.19 in Sherpa, and W = 20.4 vs. 31.8). It also hits
+the N_H fit directly. A first two-absorber run on the old files found a spurious 20306
+"detection", N_H = 1.44 (0.66–2.35)×10²² cm⁻² with ΔC = 10.6, because with no data below
+1 keV the column is nearly unconstrained. Sherpa on the same files (which keeps that bin)
+found N_H → 0. **Fix:** regrouped within the fit band only, written to new files next to
+the old ones:
+```bash
+grppha infile=<spec>.pi outfile=<spec>_grp15_0p3to10.pi \
+       comm="bad 1-21 & bad 685-1024 & group min 15 & exit"   # channels 22-684 = 0.307-9.986 keV
+```
+Start at channel 22, not 21. Channel 21 starts at 0.292 keV, so a group starting there
+straddles 0.3 keV and gets dropped again. All groups are now noticed (15, 7, 31). The
+corrected fits reproduce Sherpa: 20306 powerlaw W = 31.6 (Sherpa 31.9); 31211+31996 alt.
+powerlaw nH = 0.445 (Sherpa 0.443). **The fluxes, luminosities, hardness ratio and
+paper-table parameters (Step 5, Step 5.5, paper table) still use the old files and have
+not been redone.**
+
+**Results (corrected grouping; intrinsic N_H in 10²² cm⁻²; 90%, one parameter):**
+
+| Epoch | Phase | Continuum | W/dof | ΔW vs. Galactic-only | N_H,intr (angr) | N_H,intr (wilm) |
+|---|---|---|---|---|---|---|
+| 20306 | ~12.7 d | **powerlaw (adopted)**, Γ = 0.17 | 31.6/12 | 0.0 | **< 0.26** | **< 0.35** |
+| 20306 | | bremss (kT pegged at 199 keV) | 41.8/12 | 56.5 | 1.68 (1.34–2.25) | 2.53 (1.99–3.38) |
+| 29071+29072 | ~1869 d | **powerlaw (adopted)**, Γ = 1.34 | 0.97/4 | 0.0 | **< 0.51** | **< 0.74** |
+| 29071+29072 | | bremss | 1.08/4 | 0.0 | < 0.37 | < 0.54 |
+| 31211+31996 | ~2550 d | **bremss+gauss (adopted)**, kT = 5.5 keV | 22.7/25 | 2.0 | **< 0.41** (best 0.18) | **< 0.60** (best 0.27) |
+| 31211+31996 | | powerlaw, Γ = 2.04 | 30.5/28 | 7.4 | 0.45 (0.17–0.76) | 0.65 (0.25–1.11) |
+
+Interpretation:
+- **Adopted models: no intrinsic absorption is detected at any epoch.** The 90% upper
+  limits are a few ×10²¹ cm⁻² (angr), about 1.4× higher with wilm.
+- **The column is degenerate with the continuum shape.** The alternative continua that
+  need absorption (20306 bremss, 31211+31996 powerlaw) fit worse than the adopted ones by
+  ΔW ≈ 10 and 7.8. At 20306 this is the old "large N_H" thermal solution (Step 4,
+  2026-09-03). That fit is not acceptable (kT pegged), so it is not a measurement. Quote
+  the adopted-model limits, with the caveat that a harder intrinsic spectrum plus more
+  absorption can't be ruled out at the ~2–3σ level at 31211+31996.
+- **What the limits mean physically:** photoelectric absorption by metals in neutral or
+  weakly ionized gas, expressed as an equivalent H column for the assumed abundances. It
+  covers host ISM plus unshocked CSM along the line of sight together. Gas that the SN
+  radiation or shock has fully ionized absorbs much less, so this is not a limit on the
+  *total* (electron/proton) column. Keep that in mind before using it for the neutrino
+  argument, which needs the total column.
+
+### Redone 2026-10-25 — flux/luminosity, HR and paper table on the corrected grouping
+
+`xray_flux_luminosity_pyxspec_0p3_10kev.py`, `xray_hardness_ratio.py` and
+`xray_param_table_pyxspec.py` now load the `*_grp15_0p3to10.pi` files. Everything else is
+unchanged. The old CSVs are kept in `fits/pre_grp15_0p3to10/`. The notebooks
+`xray_luminosity_light_curve`, `xray_luminosity_light_curve_counts_hr` and `paper_tables`
+were re-executed, which regenerated `figures/xray_luminosity_light_curve*.{png,pdf}` and
+`tables/xray_spectral_fits.{csv,tex}`. Per-epoch numbers in the earlier Step 5 / 5.5 /
+paper-table sections are superseded by this table.
+
+| Epoch | W/dof | Shape param (old → new) | F(0.3–10), 10⁻¹³ cgs (old → new) | HR (old → new) |
+|---|---|---|---|---|
+| 20306 | 20.4/12 → 31.6/13 | Γ 0.07 → **0.17 ± 0.13** | 8.99 → **8.69** | 14.7 → **12.7 (+2.6/−2.3)** |
+| 29071+29072 | 0.85/4 → 0.96/5 | Γ 1.31 → **1.36 ± 0.21** | 1.40 → **1.40** | 2.45 → **2.28 (+0.77/−0.61)** |
+| 31211+31996 | 24.0/25 → 24.7/26 | kT 7.7 → **8.0 (+2.6/−1.7) keV** | 3.07 → **3.07** | 1.69 → **1.69** |
+
+The fluxes move by ≤ 3%. The PyXspec and Sherpa shape parameters now agree (20306
+Sherpa Γ = 0.19). 20306 is still a poor fit (rstat 2.4), as before. The HR still decreases
+monotonically.
+
+**HR script fix:** `xray_hardness_ratio.py` hung at an interactive XSPEC prompt. A
+covariance draw put `gaussian.Sigma` below its 0.055 keV hard floor ("Desired Value ...
+outside hard range"). Draws are now clipped to each parameter's hard range. When running
+these PyXspec scripts unattended, redirect stdin from `/dev/null` so a prompt fails
+instead of hanging.
+
+Not rerun: `csm_modeling/step1_sanity_checks.py` reads the flux CSV, but it is a one-off
+diagnostic and the fluxes barely changed.
+
+### CSM column vs. these limits (2026-10-25)
+
+Computed from the radio Step 2d posterior; see `CLAUDE_modelling_SOP.md` Step 2d,
+"Predicted CSM column". Preliminary figure:
+`figure_notebooks/csm_column_density_xray_limits.ipynb` → `figures/csm_column_density_xray_limits.{png,pdf}`.
+
+## Plasma temperature at every epoch, Bostroem et al. (2020) method (2026-10-26)
+
+User request: report a temperature at every epoch even where the adopted model is a power
+law, following Bostroem et al. 2020 (ApJ 895, 31; arXiv:1909.07304) §3.3. Their method:
+an absorbed APEC with N_H free above the Galactic floor, cstat, 68% errors, and kT quoted
+even when it runs to the model maximum. Their 20306 fit gave N_H = 4.4e22, kT = 17 (+63/−7)
+keV, with a different background region and 0.5–8 keV. The temperatures feed the shock
+velocity in the Gagliardini et al. (2026, arXiv:2610.08462) neutrino framework.
+
+Script: `data/Chandra/spectral_fitting/xray_apec_temperatures_pyxspec.py`.
+- Model: `TBabs(0.026 frozen) * zTBabs(intrinsic) * apec`, solar abundance, angr.
+- Data: `*_grp15_0p3to10.pi`, 0.3–10 keV.
+- Multistart over kT × nH seeds; `error` at Δstat = 1.
+- Output: `fits/xray_apec_temperatures_pyxspec.{csv,log}`.
+- XSPEC gotcha: when a bound hits the hard limit (apec kT max = 64 keV), `error` returns 0
+  for that bound, with status char 5 = T. The script then records 64 and sets
+  `kT_pegged_hi`.
+
+| Epoch | Intrinsic N_H | W/dof | kT (keV), 68% | N_H,intr (10²² cm⁻²) |
+|---|---|---|---|---|
+| 12.7 d | free (Bostroem) | 39.8/12 | **8.1 (5.4–14.5)** | 2.3 (2.0–2.7) |
+| 12.7 d | 0 | 105.1/13 | 64, pegged | — |
+| 1869 d | free (Bostroem) | 1.08/4 | **26 (8.7–64, upper bound at model max)** | 0 (< 0.18) |
+| 1869 d | 0 | 1.08/5 | 26 (10.2–64, pegged) | — |
+| 2550 d | free (Bostroem) | 27.8/28 | **4.1 (3.3–5.4)** | 0.39 (0.23–0.56) |
+| 2550 d | 0 | 34.3/29 | 7.8 (6.3–10.6) | — |
+
+Notes:
+- At 12.7 d, the APEC fit only works with a large intrinsic column (2.3e22). That
+  contradicts the adopted power-law fit's N_H < 0.26e22, and it fits worse (W 39.8 vs 31.6
+  for one more free parameter). The temperature and the column come from different models.
+- At 2550 d, the free-N_H APEC (4.1 keV) is cooler than the adopted bremss+gauss (8.0 keV)
+  and the Galactic-only APEC (7.8 keV), because N_H and kT trade off.
+- Shock velocities from these, with μ = 0.6 and v = (16kT/3μm_p)^½: 2600 / 4700 (kT
+  pegged) / 1900 km/s. A power-law fit gives v = 3100 km/s (t/1 d)^−β with β = 0.06 ± 0.05.
+  The radio model's mean R_sh/t at 12.7 d is about 14,000 km/s.
+
+## Paper table `tables/xray_spec_bestfits.tex` (user's hand-maintained format; 2026-10-26)
+
+This is the user's table, distinct from the notebook-generated `tables/xray_spectral_fits.tex`.
+Edit it by hand, keeping their format. As of 2026-10-26:
+- **Columns:** Phase, Exp., Net, Model, Γ, kT, N_H,int, W/dof, F₀.₃₋₁₀, L₀.₃₋₁₀. The ObsID,
+  E_line and EW columns were removed for width (user request). The ObsIDs, the 2550 d line
+  (E_line, EW) and the adopted bremss kT (8.0 keV) are now in the caption.
+- **kT:** the Bostroem-method APEC temperature at every epoch (note a), even where the
+  adopted model is a power law. These are the temperatures used in the neutrino framework.
+- **N_H,int:** 90% upper limits from the two-absorber fits with the adopted continua, angr
+  (note b).
+- **Fit check:** fits the text width in an AASTeX 6.3.1 two-column test compile. The
+  `\citet{Bostroem2020}` key is a guess; the user should match it to their bib.
+
+## HR for every continuum model (2026-10-26)
+
+User request: show the HR implied by each continuum, to compare physics assumptions.
+- **Script:** `data/Chandra/spectral_fitting/xray_hardness_ratio_by_model.py`. It reuses
+  `xray_hardness_ratio.measure_epoch`; that script now has a `main()` guard so it can be
+  imported.
+- **Fits:** powerlaw / bremss / apec at every epoch, with Galactic N_H only (the
+  adopted-model and HR convention) and a kT multistart.
+- **Outputs:** `fits/xray_hardness_ratio_by_model.{csv,log}`, with columns `adopted`, `kT`
+  and `kT_pegged`. The adopted 2550 d bremss+gauss row is copied from
+  `xray_hardness_ratio.csv`.
+
+| Epoch | powerlaw | bremss | apec | adopted |
+|---|---|---|---|---|
+| 12.7 d | **12.7 (+2.6/−2.3)**, W 31.6/13 | 2.9, kT pegged at 200, W 98.3/13 | 2.7, kT pegged at 64, W 105.1/13 | powerlaw |
+| 1869 d | **2.28 (+0.77/−0.61)** | 2.38 (+0.35/−0.31), kT 31 | 2.40 (+0.29/−0.27), kT 26 | powerlaw |
+| 2550 d | 1.61 (+0.25/−0.23), W 37.9/29 | 1.65, kT 8.5, W 34.3/29 | 1.80 (+0.15/−0.23), kT 7.8, W 34.3/29 | **bremss+gauss 1.69** |
+
+- **12.7 d:** no unabsorbed thermal spectrum reproduces the observed hardness. The thermal
+  fits run kT to the model maximum and still give HR of about 3 against 12.7, and their
+  MC errors are meaningless (about 40% of draws fail). Thermal emission needs absorption
+  here; see the APEC with free N_H = 2.3e22 in "Plasma temperature at every epoch".
+- **1869 and 2550 d:** all three models agree within the errors, so the HR doesn't
+  discriminate between them.
+
+**Added 2026-10-26: apec with intrinsic N_H free** (`apec_nhfree`, diamonds, offset ×1.15).
+This is the Bostroem-method fit behind the table kT; its statistics match
+`xray_apec_temperatures_pyxspec.csv`.
+- **12.7 d:** HR 19.6 (+2.0/−6.1), N_H 2.3e22, W 39.8/12.
+- **1869 d:** HR 2.40 (+1.31/−0), N_H 0. N_H at its boundary gives a slightly negative MC
+  lower error, which is clipped to 0 in the plot.
+- **2550 d:** HR 2.77 (+0.24/−0.51), N_H 0.39e22, W 27.8/28. Absorption raises the HR above
+  the Galactic-only models.
+
+The "kT at model max" label was removed at the user's request; the caption and text will
+explain the pegged 12.7 d thermal fits.
+
+Figure: the `figure_notebooks/xray_luminosity_light_curve.ipynb` HR panel (and the
+`_proposal` rendering).
+- Markers: circle = powerlaw, square = bremss (bremss+gauss at 2550 d), triangle = apec.
+- The adopted model is large and filled, and only adopted points are connected.
+- The others are small, open and offset in phase (×0.95 / 1.05 / 1.10).
+- The HR axis is now log. The pegged 12.7 d thermal fits have no error bars.
+
+## Best-model spectrum figure switched to the PyXspec fits (2026-10-26)
+
+`figure_notebooks/xray_spectra_best_model_by_epoch.ipynb` used the original Sherpa Step 4
+fits (0.3–8 keV), so its Γ, kT and W/dof didn't match the paper table. It now plots the fit
+behind the table.
+- **Export:** `xray_param_table_pyxspec.py` writes `fits/spectra_pyxspec/<epoch>_{data,resid,model}.csv`.
+  - data and resid: per grouped bin, background-subtracted rate.
+  - model: the folded best-fit source model per channel, evaluated on the ungrouped `.pi`
+    with the same parameters.
+- **Annotations:** read from `fits/xray_param_table_pyxspec.csv`, 1σ errors:
+  - 12.7 d: Γ = 0.17 ± 0.13, W 31.6/13.
+  - 1869 d: Γ = 1.36 ± 0.21, W 1.0/5.
+  - 2550 d: kT = 8.0 (+2.6/−1.7) keV, E_line = 2.957 ± 0.031 keV, W 24.7/26.
+- **Range:** x now runs to 10.5 keV.
+- **Not updated:** the per-model comparison figures (`xray_spectra_{apec,powerlaw,bremss,bremss_powerlaw}_fit`,
+  `xray_spectra_31211_31996_gauss_fit`) still show the Sherpa Step 4 fits.

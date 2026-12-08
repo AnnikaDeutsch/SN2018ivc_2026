@@ -1,0 +1,75 @@
+No module named 'lalsimulation'
+lalsimulation is not installed. Some EOS based models will not work. Please use bilby eos or pass your own EOS generation class to the model
+Plugin model '_nickelcobalt_engine' from 'csm_models' conflicts with a built-in model. Skipping plugin model.
+swifttools not available. You will not be able to download Swift afterglow data via API.
+13:42 bilby INFO    : Running bilby version: 2.8.0
+13:42 redback INFO    : Running redback version: 1.16.0
+seed radii [AU]: {15.0: 120, 800.0: 3962, 1700.0: 7671, 2500.0: 10755}
+No module named 'lalsimulation'
+lalsimulation is not installed. Some EOS based models will not work. Please use bilby eos or pass your own EOS generation class to the model
+Plugin model '_nickelcobalt_engine' from 'csm_models' conflicts with a built-in model. Skipping plugin model.
+No module named 'lalsimulation'
+lalsimulation is not installed. Some EOS based models will not work. Please use bilby eos or pass your own EOS generation class to the model
+Plugin model '_nickelcobalt_engine' from 'csm_models' conflicts with a built-in model. Skipping plugin model.
+No module named 'lalsimulation'
+lalsimulation is not installed. Some EOS based models will not work. Please use bilby eos or pass your own EOS generation class to the model
+Plugin model '_nickelcobalt_engine' from 'csm_models' conflicts with a built-in model. Skipping plugin model.
+No module named 'lalsimulation'
+lalsimulation is not installed. Some EOS based models will not work. Please use bilby eos or pass your own EOS generation class to the model
+No module named 'lalsimulation'
+lalsimulation is not installed. Some EOS based models will not work. Please use bilby eos or pass your own EOS generation class to the model
+Plugin model '_nickelcobalt_engine' from 'csm_models' conflicts with a built-in model. Skipping plugin model.
+Plugin model '_nickelcobalt_engine' from 'csm_models' conflicts with a built-in model. Skipping plugin model.
+swifttools not available. You will not be able to download Swift afterglow data via API.
+swifttools not available. You will not be able to download Swift afterglow data via API.
+13:42 bilby INFO    : Running bilby version: 2.8.0
+13:42 redback INFO    : Running redback version: 1.16.0
+13:42 bilby INFO    : Running bilby version: 2.8.0
+13:42 redback INFO    : Running redback version: 1.16.0
+No module named 'lalsimulation'
+lalsimulation is not installed. Some EOS based models will not work. Please use bilby eos or pass your own EOS generation class to the model
+No module named 'lalsimulation'
+lalsimulation is not installed. Some EOS based models will not work. Please use bilby eos or pass your own EOS generation class to the model
+Plugin model '_nickelcobalt_engine' from 'csm_models' conflicts with a built-in model. Skipping plugin model.
+Plugin model '_nickelcobalt_engine' from 'csm_models' conflicts with a built-in model. Skipping plugin model.
+swifttools not available. You will not be able to download Swift afterglow data via API.
+13:42 bilby INFO    : Running bilby version: 2.8.0
+13:42 redback INFO    : Running redback version: 1.16.0
+swifttools not available. You will not be able to download Swift afterglow data via API.
+No module named 'lalsimulation'
+lalsimulation is not installed. Some EOS based models will not work. Please use bilby eos or pass your own EOS generation class to the model
+13:42 bilby INFO    : Running bilby version: 2.8.0
+13:42 redback INFO    : Running redback version: 1.16.0
+Plugin model '_nickelcobalt_engine' from 'csm_models' conflicts with a built-in model. Skipping plugin model.
+swifttools not available. You will not be able to download Swift afterglow data via API.
+13:42 bilby INFO    : Running bilby version: 2.8.0
+13:42 redback INFO    : Running redback version: 1.16.0
+swifttools not available. You will not be able to download Swift afterglow data via API.
+13:42 bilby INFO    : Running bilby version: 2.8.0
+13:42 redback INFO    : Running redback version: 1.16.0
+swifttools not available. You will not be able to download Swift afterglow data via API.
+13:42 bilby INFO    : Running bilby version: 2.8.0
+13:42 redback INFO    : Running redback version: 1.16.0
+swifttools not available. You will not be able to download Swift afterglow data via API.
+13:42 bilby INFO    : Running bilby version: 2.8.0
+13:42 redback INFO    : Running redback version: 1.16.0
+24 starts, dof=46. chi2/dof of best 10: [50.0, 102.1, 110.0, 130.9, 22455.8, 29234.2, 29631.2, 53008441.6, 54555250.8, 54804765.2]
+BEST chi2=2301.6 chi2/dof=50.03
+  base_density     = 1.547e-18
+  base_index       = -1.134
+  shell1_radius    = 50.84
+  shell1_width     = 239.5
+  shell1_density   = 1.858e-18
+  shell2_radius    = 3598
+  shell2_width     = 323.4
+  shell2_density   = 5.265e-20
+  shell3_radius    = 1.763e+04
+  shell3_width     = 3164
+  shell3_density   = 1.405e-20
+  shell4_radius    = 9509
+  shell4_width     = 331.2
+  shell4_density   = 1.586e-20
+  delta_sn         = 0.4466
+  nn_sn            = 37.64
+  eff              = 0.7506
+saved /Users/adeutsch/SN2018ivc_2026/csm_modeling/diagnostics/step2b_seeded_4shell_p2.1_best.png

@@ -23,7 +23,11 @@ progresses, and this skill file is not the place those updates live.
 5. Colors: viridis for epoch/time-evolution SEDs, turbo for frequency light curves,
    using the canonical mappings in `CLAUDE_plotting.md` (do not invent a new mapping
    or fall back to an arbitrary palette).
-6. If new epochs or frequencies are introduced that fall outside the current
+6. Multifrequency radio light curves: offset bands by x3 using the shared helpers in
+   `functions.py` (`RADIO_BANDS`, `band_offsets`, `plot_band_lightcurve`,
+   `label_bands_right`), per the "Multifrequency radio light curves" section of
+   `CLAUDE_plotting.md`.
+7. If new epochs or frequencies are introduced that fall outside the current
    canonical ranges, follow the extension procedure in `CLAUDE_plotting.md`
    (recompute the full mapping, regenerate affected figures) and update that file's
    tables accordingly.
