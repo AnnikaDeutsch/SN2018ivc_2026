@@ -294,6 +294,49 @@ def global_alpha(profiles, counts, agrid=A_GRID):
     return a_hat, chi2_min, inside.min(), inside.max(), tot
 
 
+# ---------------------------------------------------------------- per-epoch alpha scan (Paper I Fig. 1)
+def alpha_scan_job(name, nu, f, e, t, n, types, agrid=A_GRID, n_start=15):
+    """chi2(alpha) for one epoch, one kernel combination, alpha fixed on `agrid`.
+
+    Continuation sweep: upward with `n_start` random starts plus the previous grid point's
+    solution as a seed; then downward seeded only from the neighbour (and the upward
+    solution at that alpha). Keeps the lower chi2 at each alpha, so the curve follows one
+    branch smoothly instead of jumping between local minima.
+    Returns long-form rows (epoch, n, types, alpha, chi2, nu_GHz, F_mJy).
+    """
+    joint = t is not None
+    best = {}
+    prev = None
+    for av in agrid:
+        r = fit(nu, f, e, types, t, av, n_start=n_start, seeds=[prev] if prev is not None else [],
+                rng=np.random.default_rng(int(round(av * 1e4))))
+        best[av] = r
+        prev = r.x
+    prev = None
+    for av in agrid[::-1]:
+        seeds = [best[av].x] + ([prev] if prev is not None else [])
+        r = fit(nu, f, e, types, t, av, n_start=0, seeds=seeds)
+        if r.chi2 < best[av].chi2:
+            best[av] = r
+        prev = best[av].x
+    rows = []
+    for av in agrid:
+        r = best[av]
+        _, F, nup, _ = unpack(r.x, n, joint, av)
+        rows.append(dict(epoch=name, n=n, types=types, alpha=av, chi2=r.chi2, dof=len(nu) - n_params(n, joint, av),
+                         nu_GHz=";".join(f"{v:.3f}" for v in nup), F_mJy=";".join(f"{v:.3f}" for v in F)))
+    return rows
+
+
+def alpha_scan(agrid=A_GRID, ns=(1, 2, 3)):
+    """Run `alpha_scan_job` for every epoch, n (if dof >= 1 at fixed alpha) and kernel combination."""
+    jobs = [(name, n, ty) for name, ep in EPOCHS.items() for n in ns
+            if len(ep["df"]) - n_params(n, ep["joint"], 1.0) >= 1 for ty in type_combos(n)]
+    out = Parallel(n_jobs=-1)(delayed(alpha_scan_job)(name, *epoch_arrays(EPOCHS[name]), n, ty, agrid)
+                              for name, n, ty in jobs)
+    return pd.DataFrame([row for rows in out for row in rows])
+
+
 # ---------------------------------------------------------------- I/O
 def save_variant(res, out_dir=OUT_PARAMS):
     tag = res["tag"]

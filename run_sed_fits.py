@@ -9,6 +9,8 @@ Usage (from the repo root, 18ivc_clean env):
     python run_sed_fits.py a1.44      # alpha fixed at 1.44 at every epoch (any aX.XX)
     python run_sed_fits.py aglobal --start a1.25  # one fitted alpha for all epochs, iteration
                                                   # started from a1.25's component counts
+    python run_sed_fits.py ascan      # per-epoch chi2(alpha) scan on core.A_GRID, every n and
+                                      # kernel combination -> model_params/sed_final_alpha_scan.csv
 Optional: --n_sim N (default sed_fit_core.N_SIM = 2000); --start <variant> (default a1.00).
 
 The global iteration is a fixed-point search, and different starting component counts
@@ -63,13 +65,18 @@ def run_global(n_sim, start, tag):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("variant", help="freea, aX.XX (fixed alpha), or aglobal")
+    ap.add_argument("variant", help="freea, aX.XX (fixed alpha), aglobal, or ascan")
     ap.add_argument("--n_sim", type=int, default=core.N_SIM)
     ap.add_argument("--start", default="a1.00", help="variant whose component counts start the aglobal iteration")
     args = ap.parse_args()
 
     core.load_epochs()
     t0 = time.time()
+    if args.variant == "ascan":
+        scan = core.alpha_scan()
+        scan.to_csv(f"{core.OUT_PARAMS}/sed_final_alpha_scan.csv", index=False)
+        print(f"saved sed_final_alpha_scan.csv ({len(scan)} rows) in {time.time() - t0:.0f} s", flush=True)
+        return
     if args.variant == "freea":
         res = core.run_variant(None, "freea", n_sim=args.n_sim)
     elif args.variant == "aglobal":

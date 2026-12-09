@@ -965,6 +965,69 @@ them without updating.
 Note from the freep grid (unchanged): several 2- and 3-component fits at 2156 and 2664 d run α
 to the 2.0 upper bound (old p = 5); those are not the selected models.
 
+## Independent vs. tied α: fits (2026-12-08)
+
+Paper I plan item 2. `run_sed_fits.py freea`, `a1.44`, `a1.32`, `a1.55` (2000 bootstrap sims
+each). Launcher and logs: `model_params/logs/run_alpha_variants.sh`, `model_params/logs/*.log`;
+runtimes 16 / 34 / 55 / 53 min (run two at a time). Tied value from the 1365 d free fit:
+α = 1.4386 ± 0.1141, so ±1σ = 1.32 / 1.55.
+
+**`freea` reproduces `freep`** (same selection, α, χ²; bootstrap p agrees to MC noise, e.g.
+2664 d 0.856 vs 0.850).
+
+| Epoch | H_ind (freea): n, kernels, α, χ²/dof, BIC | H_tied (a1.44): n, kernels, χ²/dof, BIC | ΔBIC (tied − ind) |
+|---|---|---|---|
+| 1365 | 2 SS, 1.44 ± 0.11, 0.39/2 | (the reference epoch) | — |
+| 1715 | 1 S, 0.54 ± 0.09, 1.04/4, 6.9 | 2 SS, 5.32/3, 13.1 | +6.2 |
+| 2156 | 1 S, 0.38 ± 0.13, 9.76/3, 15.1 | 2 SS, 0.58/2, 7.8 | **−7.4** |
+| 2474+2549 | 1 S, 0.55 ± 0.11, 1.13/3, 11.5 | 2 SS, 3.28/2, 15.8 | +4.2 |
+| 2664 | 1 S, 0.55 ± 0.06, 1.28/5, 7.5 | 2 **FF**, 4.07/4, 12.4 | +4.9 |
+| **Total (1715–2664)** | χ² 13.21, k 14, **BIC 41.1** | χ² 13.25, k 18, **BIC 49.0** | **+7.9** |
+
+- **Independent α preferred overall, ΔBIC = 7.9** ("strong" on the Kass & Raftery scale).
+  Robust to the tied value: ΔBIC = 8.9 (a1.32) and 11.0 (a1.55).
+- **The total χ² is the same** (13.2 vs 13.3). Tied α fits the late epochs just as well, but
+  only by adding a second component at every epoch (all 1→2 p_boot = 0.0005), i.e. 4 extra
+  parameters. The preference comes from the parameter penalty, not from fit quality.
+- **Per epoch:** independent wins at 1715, 2474+2549, 2664 d (ΔBIC 4–7); **tied wins at
+  2156 d** (ΔBIC −7.4), the epoch whose one-component fit is poor (χ² 9.8/3). Same pattern for
+  a1.32 and a1.55.
+- **2→3 never selected** under tied α (lowest p_boot 0.036, a1.55 at 2664 d).
+- **FFA:** under free α never adopted (max gain 0.45). Under tied α, 2664 d adopts FF at
+  a1.44 (Δχ² = 4.56) and a1.55 (5.51), not at a1.32 (3.56): marginal, right at the threshold.
+  FF is the best combination at 1715 and 2474+2549 d too (gains 1.2–2.8, below 4).
+- Tied-α late SEDs: a low component at 4.1 → 4.6 → 3.7 → 2.2 GHz and a high one at 18 → 20
+  → 13 → 10 GHz (a1.44).
+
+## Per-epoch χ²(α) scan (2026-12-09)
+
+Paper I plan item 3. `python run_sed_fits.py ascan` (71 s) → `model_params/sed_final_alpha_scan.csv`,
+long form: one row per (epoch, n, kernel combination, α) with χ², dof, ν_p, F_p. α grid
+`core.A_GRID` (0.30–1.90, step 0.025); n = 1–3 wherever dof ≥ 1 at fixed α (n = 3 only at
+1365, 1715, 2664 d). Code: `core.alpha_scan` / `alpha_scan_job`: continuation sweep up (15 random
+starts + previous point as seed) then down (seeded only), keeping the lower χ². Take the min
+over kernel combinations for the Figure 1 curves.
+
+**Validated:** for every epoch and n, the scan minimum equals the free-α fit to within the
+grid step (largest gap 0.035, 1365 d n = 1; 2156 d n = 2 free α is at the 2.0 bound, beyond the
+grid). The only concave kinks (1365 n = 1, 2664 n = 1) are where the best kernel switches
+between S and F, which is expected from taking the min over combinations.
+
+Δχ² at α = 1.45 (grid point nearest 1.44) relative to each curve's own minimum:
+
+| Epoch | n = 1: min at α, Δχ²(1.45) | n = 2: min at α, Δχ²(1.45), Δχ² ≤ 1 range |
+|---|---|---|
+| 1715 | 0.58, **45.7** | 0.60, 2.2, 0.48–1.15 |
+| 2156 | 0.38, **32.2** | 1.63, 0.1, 1.13–1.90 |
+| 2474+2549 | 0.60, **38.7** | 0.73, 1.1, 0.48–1.38 |
+| 2664 | 0.60, **93.8** | 0.80, 3.7, 0.55–1.13 |
+
+- With **one component**, the 1365 d α is excluded at every later epoch (Δχ² 32–94).
+- With **two components**, α = 1.45 is allowed or only mildly disfavoured (Δχ² 0.1–3.7), and
+  the α constraint becomes broad. So the late data can accommodate the steep 1365 d slope only
+  by adding a second component; whether that component is needed is what the BIC comparison
+  above decides (independent preferred, ΔBIC = 7.9).
+
 ## Open items / not yet done
 
 - No SED model fits exist for the three early epochs (4/20/200 days) or any epoch

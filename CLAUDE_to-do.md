@@ -39,8 +39,6 @@ Anything outside this scope goes under "Deferred to Paper II".
   FFA. Hypotheses, each epoch fit on its own with bootstrap component counts:
   H_ind = α free per epoch; H_tied = α fixed at the 1365 d value (1.44 ± 0.11) at later
   epochs. Replaces the global p = 3.70 table for Paper I.
-  - [ ] 2. Add fixed-α variants a1.44, plus a1.33 / a1.55 (±1σ sensitivity) and rerun `freea`.
-  - [ ] 3. Per-epoch α profile scan (Δχ² vs α, n = 1 and 2, min over kernels).
   - [ ] 4. Figure notebook: Fig. 1 Δχ²(α) per epoch with the 1365 d band; Table 1 per-epoch
     H_ind vs H_tied (n, p_boot, kernels, Δχ²(FFA−SSA), α, ν_p, F_p, χ²/dof, BIC, ΔBIC, totals);
     Table 2 α → p uncooled/cooled; Fig. 2 SED grid both models + residuals; Fig. 3 (opt.) α vs t.
@@ -145,6 +143,11 @@ Anything outside this scope goes under "Deferred to Paper II".
 ## Completed
 
 ### Paper I
+- [x] Item 3 of the independent-vs-tied-α plan: per-epoch χ²(α) scan,
+  `model_params/sed_final_alpha_scan.csv`; validated against the free fits (2026-12-09).
+- [x] Item 2 of the independent-vs-tied-α plan: `freea`, `a1.44`, `a1.32`, `a1.55` run.
+  Independent α preferred, ΔBIC = 7.9 over 1715–2664 d (8.9 / 11.0 at ±1σ); tied wins only at
+  2156 d. Results in the radio SOP (2026-12-08).
 - [x] SED fits reparameterized in α (`sed_fit_core.py`, `run_sed_fits.py`); exact
   reproduction of the p-based fits verified; old pickles convert on load; α convention in the
   radio SOP (2026-12-08). Item 1 of the independent-vs-tied-α plan.
