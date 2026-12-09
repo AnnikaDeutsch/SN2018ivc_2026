@@ -1,0 +1,9 @@
+Cadence experiment ("what DSA would have seen"). Take the real SN 2018ivc light curve, or a parametric model with a wind-like decline, then a rise and a plateau. Shift it to a random explosion date and sample it with each survey's cadence. Then measure two things:
+- the fraction of trials in which the rebrightening is recognized, e.g. at least two epochs show a rise larger than 5σ;
+- how well the onset time is constrained. DSA pins it to about ±2 months; VLASS only to about ±16 months.
+
+Onset time maps directly onto your top axis (years before explosion at 120 km/s), so this becomes a precision on CSM shell radius and ejection epoch. One figure could show detection efficiency against rise timescale for both surveys; another could show a mock light curve as each survey would sample it.
+
+Consider the case where SN 2018ivc is within the field of:
+    a. the 16 all-sky passes, and
+    b. the NANOGrav monthly cadence 
