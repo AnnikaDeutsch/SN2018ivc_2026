@@ -39,10 +39,7 @@ Anything outside this scope goes under "Deferred to Paper II".
   FFA. Hypotheses, each epoch fit on its own with bootstrap component counts:
   H_ind = α free per epoch; H_tied = α fixed at the 1365 d value (1.44 ± 0.11) at later
   epochs. Replaces the global p = 3.70 table for Paper I.
-  - [ ] 4. Figure notebook: Fig. 1 Δχ²(α) per epoch with the 1365 d band; Table 1 per-epoch
-    H_ind vs H_tied (n, p_boot, kernels, Δχ²(FFA−SSA), α, ν_p, F_p, χ²/dof, BIC, ΔBIC, totals);
-    Table 2 α → p uncooled/cooled; Fig. 2 SED grid both models + residuals; Fig. 3 (opt.) α vs t.
-  - [ ] 5. Radio SOP updated with the results.
+  - [ ] Review the figures and tables (`figure_notebooks/sed_alpha_independent_vs_tied.ipynb`).
 - [ ] Check whether any earlier cm data exist. This is from the email list, and you
   expect there isn't any. The Step 2d model predicts 10–40 GHz at ~3–10 mJy between
   ~20 and 100 d, so any data or limits there would matter.
@@ -143,6 +140,12 @@ Anything outside this scope goes under "Deferred to Paper II".
 ## Completed
 
 ### Paper I
+- [x] Added `mathtext.fontset = "stix"` to `functions.set_plot_style()` (user decision);
+  removed the local override in the α notebook. Older figures pick it up when regenerated
+  (2026-12-09).
+- [x] Items 4–5 of the independent-vs-tied-α plan: figure notebook
+  `sed_alpha_independent_vs_tied.ipynb` (Figs. 1–3, Tables 1–2 + component table); radio SOP
+  updated (2026-12-09).
 - [x] Item 3 of the independent-vs-tied-α plan: per-epoch χ²(α) scan,
   `model_params/sed_final_alpha_scan.csv`; validated against the free fits (2026-12-09).
 - [x] Item 2 of the independent-vs-tied-α plan: `freea`, `a1.44`, `a1.32`, `a1.55` run.

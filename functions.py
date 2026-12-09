@@ -82,6 +82,7 @@ def set_plot_style(scale=1.0):
     rcParams.update({
         "font.family": "serif",
         "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
+        "mathtext.fontset": "stix",  # Times-like math, matching the serif text
         "font.size": 14 * scale,
         "axes.labelsize": 16 * scale,
         "axes.titlesize": 20 * scale,

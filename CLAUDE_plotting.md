@@ -88,6 +88,7 @@ This applies the shared baseline (defined in `functions.py`):
 rcParams.update({
     "font.family": "serif",
     "font.serif": ["Times New Roman", "Times", "DejaVu Serif"],
+    "mathtext.fontset": "stix",  # Times-like math (added 2026-12-09)
     "font.size": 14,
     "axes.labelsize": 16,
     "axes.titlesize": 20,
